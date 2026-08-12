@@ -1,0 +1,429 @@
+import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+
+// Import Screens
+import '../../providers/app_state.dart';
+import '../garage/garage_screen.dart';
+import '../service/service_log_screen.dart';
+import '../fuel/fuel_log_screen.dart';
+import '../reminders/reminders_screen.dart';
+import '../garage/widgets/add_car_dialog.dart';
+import '../fuel/widgets/add_fuel_dialog.dart';
+import 'package:flutter/services.dart';
+import '../service/widgets/add_service_dialog.dart';
+import '../reminders/widgets/add_reminder_dialog.dart';
+import '../settings/settings_screen.dart';
+import 'widgets/analytics_widget.dart';
+import 'widgets/car_carousel_widget.dart';
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int _currentIndex = 0;
+
+  // รายการหน้าจอหลัก
+  final List<Widget> _screens = [
+    const SizedBox(), // Placeholder สำหรับ DashboardHome (จะถูกใส่ใน build)
+    const GarageScreen(),
+    const ServiceLogScreen(),
+    const FuelLogScreen(),
+    const RemindersScreen(),
+  ];
+
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // สร้างหน้า DashboardHome โดยส่ง Callback สำหรับเปลี่ยนหน้าไปด้วย
+    final dashboardHome = DashboardHomeScreen(
+      onTabChange: _onTabTapped,
+    );
+
+    return Scaffold(
+      // ถ้า index = 0 ให้โชว์ DashboardHome, ถ้าไม่ใช่ ให้โชว์หน้าตาม List
+      body: _currentIndex == 0 ? dashboardHome : _screens[_currentIndex],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: _onTabTapped,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Theme.of(context).cardColor,
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: Colors.grey[500],
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'หน้าหลัก'),
+            BottomNavigationBarItem(icon: Icon(Icons.garage_rounded), label: 'โรงรถ'),
+            BottomNavigationBarItem(icon: Icon(Icons.handyman_rounded), label: 'ซ่อมบำรุง'),
+            BottomNavigationBarItem(icon: Icon(Icons.local_gas_station_rounded), label: 'น้ำมัน'),
+            BottomNavigationBarItem(icon: Icon(Icons.notifications_active_rounded), label: 'แจ้งเตือน'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// --- Dashboard Home Component ---
+
+class DashboardHomeScreen extends StatelessWidget {
+  final Function(int) onTabChange;
+
+  const DashboardHomeScreen({super.key, required this.onTabChange});
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    final cars = appState.cars;
+    final services = appState.services;
+    final fuelLogs = appState.fuelLogs;
+    final reminders = appState.reminders;
+
+    // ดึงข้อมูลล่าสุด
+    final latestService = services.isNotEmpty ? services.first : null;
+    final latestFuelLog = fuelLogs.isNotEmpty ? fuelLogs.first : null;
+    final upcomingReminders = reminders.where((r) => !(r['isCompleted'] ?? false)).take(2).toList();
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.directions_car_filled, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 12),
+            const Text('Rakrot Dashboard',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20)),
+          ],
+        ),
+        backgroundColor: AppColors.primary,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: Icon(
+              appState.isDarkMode ? Icons.wb_sunny : Icons.nightlight_round,
+              color: Colors.white,
+            ),
+            tooltip: 'สลับโหมดมืด/สว่าง',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              appState.toggleDarkMode();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings, color: Colors.white),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => appState.loadAllData(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Header Summary Section
+              _buildHeaderSummary(cars.length, reminders.length),
+
+              // 🚘 Hero Car Carousel Slider
+              const SizedBox(height: 12),
+              const CarCarouselWidget(),
+
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 📊 Analytics Chart Widget
+                    const AnalyticsWidget(),
+                    const SizedBox(height: 16),
+                    // 2. Quick Actions (Menu)
+                    Text('เมนูลัด',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildQuickAction(context, 'เพิ่มรถ', Icons.add_circle_outline, Colors.indigo,
+                                () => showDialog(context: context, builder: (_) => const AddCarDialog())),
+                        _buildQuickAction(context, 'บันทึกซ่อม', Icons.build_circle_outlined, Colors.blue,
+                                () => showDialog(context: context, builder: (_) => const AddServiceDialog())),
+                        _buildQuickAction(context, 'เติมน้ำมัน', Icons.local_gas_station_outlined, Colors.green,
+                                () => showDialog(context: context, builder: (_) => const AddFuelDialog())),
+                        _buildQuickAction(context, 'ตั้งเตือน', Icons.notification_add_outlined, Colors.orange,
+                                () => showDialog(context: context, builder: (_) => const AddReminderDialog())),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // 3. Upcoming Reminders
+                    if (upcomingReminders.isNotEmpty) ...[
+                      _buildSectionHeader(context, 'การแจ้งเตือนที่ใกล้ถึง', () => onTabChange(4)),
+                      const SizedBox(height: 8),
+                      ...upcomingReminders.map((r) => _buildActivityCard(
+                        icon: Icons.notifications_active,
+                        color: Colors.orange,
+                        title: r['title'] ?? 'แจ้งเตือน',
+                        subtitle: r['type'] == 'date' ? 'วันที่: ${r['dueDate']}' : 'เลขไมล์: ${r['dueMileage']} กม.',
+                        dateStr: r['dueDate'],
+                      )),
+                      const SizedBox(height: 20),
+                    ],
+
+                    // 4. Recent Activities (Service & Fuel)
+                    if (latestService != null || latestFuelLog != null) ...[
+                      Text('กิจกรรมล่าสุด',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)),
+                      const SizedBox(height: 12),
+
+                      if (latestService != null)
+                        _buildActivityCard(
+                          icon: Icons.handyman,
+                          color: Colors.blue,
+                          title: latestService['serviceType'] ?? 'การซ่อม',
+                          subtitle: '฿${latestService['cost']} • ${latestService['mileage']} กม.',
+                          dateStr: latestService['date'],
+                          onTap: () => onTabChange(2), // ไปหน้าซ่อม
+                        ),
+
+                      if (latestFuelLog != null)
+                        _buildActivityCard(
+                          icon: Icons.local_gas_station,
+                          color: Colors.green,
+                          title: latestFuelLog['fuelType'] ?? 'เติมน้ำมัน',
+                          subtitle: '฿${latestFuelLog['totalAmount']} • ${latestFuelLog['liters']} ลิตร',
+                          dateStr: latestFuelLog['date'],
+                          onTap: () => onTabChange(3), // ไปหน้าน้ำมัน
+                        ),
+                    ],
+
+                    // 5. Empty State (ถ้าไม่มีข้อมูลเลย)
+                    if (cars.isEmpty && services.isEmpty && fuelLogs.isEmpty && reminders.isEmpty)
+                      _buildEmptyDashboard(context),
+
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Helper Widgets ---
+
+  Widget _buildHeaderSummary(int carCount, int reminderCount) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(30),
+          bottomRight: Radius.circular(30),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildStatBox('รถทั้งหมด', '$carCount คัน', Icons.garage),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatBox('แจ้งเตือน', '$reminderCount รายการ', Icons.notifications),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatBox(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white70, size: 32),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickAction(BuildContext context, String label, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 80,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 28),
+            ),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title, VoidCallback onViewAll) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)),
+        TextButton(
+          onPressed: onViewAll,
+          child: const Text('ดูทั้งหมด'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActivityCard({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    String? dateStr,
+    VoidCallback? onTap,
+  }) {
+    String formattedDate = '';
+    if (dateStr != null) {
+      try {
+        final date = DateTime.parse(dateStr);
+        formattedDate = DateFormat('d MMM', 'th').format(date);
+      } catch (_) {}
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                  ],
+                ),
+              ),
+              if (formattedDate.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(formattedDate, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyDashboard(BuildContext context) {
+    return Center(
+      child: Column(
+        children: [
+          const SizedBox(height: 40),
+          Icon(Icons.dashboard_customize_outlined, size: 80, color: Colors.grey[300]),
+          const SizedBox(height: 16),
+          Text('ยินดีต้อนรับสู่ Rakrot',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey[700])),
+          const SizedBox(height: 8),
+          Text('เริ่มบันทึกข้อมูลรถของคุณได้เลย',
+              style: TextStyle(color: Colors.grey[500])),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: () => showDialog(context: context, builder: (_) => const AddCarDialog()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('เพิ่มรถคันแรก'),
+          ),
+        ],
+      ),
+    );
+  }
+}
