@@ -133,7 +133,7 @@ class SettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'วางข้อความ JSON ข้อมูลสำรองที่คุณเคยคัดลอกไว้เพื่อเรียกคืนข้อมูล:',
+              'วางข้อความ JSON ข้อมูลสำรองที่คุณเคยคัดลอกไว้เพื่อเรียกคืนข้อมูล (ข้อมูลเดิมในแอปจะถูกแทนที่ด้วยข้อมูลสำรอง):',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -178,7 +178,7 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   @override

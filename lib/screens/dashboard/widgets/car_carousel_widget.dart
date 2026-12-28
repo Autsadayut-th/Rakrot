@@ -75,7 +75,7 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: isSelected ? AppColors.primary.withOpacity(0.3) : Colors.black.withOpacity(0.1),
+                      color: isSelected ? AppColors.primary.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.1),
                       blurRadius: isSelected ? 12 : 6,
                       offset: const Offset(0, 4),
                     ),
@@ -104,9 +104,9 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                               width: 100,
                               height: 100,
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.15),
+                                color: Colors.white.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.white.withOpacity(0.2)),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                               ),
                               child: hasImage
                                   ? ClipRRect(
@@ -138,7 +138,7 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
+                                    color: Colors.white.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(

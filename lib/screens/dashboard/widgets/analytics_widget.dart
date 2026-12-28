@@ -165,42 +165,92 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                 ],
               ),
             ] else ...[
-              // Monthly Trend View
-              SizedBox(
-                height: 130,
-                child: LineChart(
-                  LineChartData(
-                    gridData: const FlGridData(show: false),
-                    titlesData: const FlTitlesData(
-                      leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 22)),
-                    ),
-                    borderData: FlBorderData(show: false),
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: const [
-                          FlSpot(1, 1200),
-                          FlSpot(2, 1800),
-                          FlSpot(3, 1500),
-                          FlSpot(4, 2300),
-                          FlSpot(5, 2100),
-                        ],
-                        isCurved: true,
-                        color: AppColors.primary,
-                        barWidth: 3,
-                        isStrokeCapRound: true,
-                        dotData: const FlDotData(show: true),
-                        belowBarData: BarAreaData(
-                          show: true,
-                          color: AppColors.primary.withOpacity(0.15),
+              // Monthly Trend View (คำนวณจากข้อมูลจริง 6 เดือนล่าสุด)
+              Builder(builder: (context) {
+                final monthlyData = appState.getMonthlyExpenses(months: 6);
+                final monthFormat = DateFormat('MMM', 'th');
+                final spots = <FlSpot>[];
+                double maxTotal = 0.0;
+
+                for (int i = 0; i < monthlyData.length; i++) {
+                  final total = (monthlyData[i]['total'] as double?) ?? 0.0;
+                  if (total > maxTotal) maxTotal = total;
+                  spots.add(FlSpot(i.toDouble(), total));
+                }
+
+                return SizedBox(
+                  height: 140,
+                  child: LineChart(
+                    LineChartData(
+                      minY: 0,
+                      maxY: maxTotal > 0 ? maxTotal * 1.2 : 100,
+                      gridData: const FlGridData(show: false),
+                      lineTouchData: LineTouchData(
+                        touchTooltipData: LineTouchTooltipData(
+                          getTooltipItems: (touchedSpots) {
+                            return touchedSpots.map((spot) {
+                              final idx = spot.x.toInt();
+                              final monthLabel = (idx >= 0 && idx < monthlyData.length)
+                                  ? monthFormat.format(monthlyData[idx]['month'] as DateTime)
+                                  : '';
+                              return LineTooltipItem(
+                                '$monthLabel\n฿${currencyFormat.format(spot.y)}',
+                                const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
+                              );
+                            }).toList();
+                          },
                         ),
                       ),
-                    ],
+                      titlesData: FlTitlesData(
+                        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 24,
+                            interval: 1,
+                            getTitlesWidget: (value, meta) {
+                              final idx = value.toInt();
+                              if (value != idx.toDouble() || idx < 0 || idx >= monthlyData.length) {
+                                return const SizedBox.shrink();
+                              }
+                              final label = monthFormat.format(monthlyData[idx]['month'] as DateTime);
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      borderData: FlBorderData(show: false),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: spots,
+                          isCurved: true,
+                          preventCurveOverShooting: true,
+                          color: AppColors.primary,
+                          barWidth: 3,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: true),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: AppColors.primary.withValues(alpha: 0.15),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              }),
             ],
           ],
         ),
@@ -221,7 +271,7 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7))),
+              Text(title, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.7))),
               Text(valueStr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
             ],
           ),

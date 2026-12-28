@@ -73,7 +73,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                 return Column(
                   children: [
                     DropdownButtonFormField<String>(
-                      value: safeValue,
+                      initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
                         border: OutlineInputBorder(),

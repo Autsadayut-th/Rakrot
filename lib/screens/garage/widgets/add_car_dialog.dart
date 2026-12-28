@@ -117,9 +117,9 @@ class _AddCarDialogState extends State<AddCarDialog> {
                   height: 150,
                   // เพิ่ม Decoration ให้ดูสวยงามขึ้น
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceVariant.withOpacity(0.3), // สีพื้นหลัง
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3), // สีพื้นหลัง
                     border: Border.all(
-                      color: theme.colorScheme.outline.withOpacity(0.5), // สีขอบ
+                      color: theme.colorScheme.outline.withValues(alpha: 0.5), // สีขอบ
                       width: 1.5,
                     ),
                     borderRadius: BorderRadius.circular(12), // ขอบโค้งมน
@@ -149,11 +149,11 @@ class _AddCarDialogState extends State<AddCarDialog> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.camera_alt,
-                          size: 50, color: theme.colorScheme.primary.withOpacity(0.7)), // ไอคอนใหญ่ขึ้น ใช้สี Theme
+                          size: 50, color: theme.colorScheme.primary.withValues(alpha: 0.7)), // ไอคอนใหญ่ขึ้น ใช้สี Theme
                       const SizedBox(height: 8),
                       Text('เพิ่มรูปภาพรถ',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface.withOpacity(0.7))),
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.7))),
                     ],
                   ),
                 ),
@@ -253,7 +253,9 @@ class _AddCarDialogState extends State<AddCarDialog> {
               } else {
                 await appState.addCar(car);
               }
-              Navigator.pop(context);
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
             }
           },
           style: FilledButton.styleFrom(

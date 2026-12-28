@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../data/data_service.dart';
+import '../services/notification_service.dart';
 
 /// AppState - จัดการสถานะทั้งแอป (Global State Provider)
 class AppState with ChangeNotifier {
@@ -12,6 +14,8 @@ class AppState with ChangeNotifier {
   List<Map<String, dynamic>> _services = [];
   List<Map<String, dynamic>> _fuelLogs = [];
   List<Map<String, dynamic>> _reminders = [];
+
+  static const String _darkModePrefKey = 'is_dark_mode';
 
   bool _isLoading = false;
   bool _isDarkMode = false;
@@ -26,9 +30,17 @@ class AppState with ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   String? get selectedCarFilter => _selectedCarFilter;
 
-  void toggleDarkMode() {
+  Future<void> toggleDarkMode() async {
     _isDarkMode = !_isDarkMode;
     notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_darkModePrefKey, _isDarkMode);
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error saving dark mode preference: $e');
+      }
+    }
   }
 
   void setSelectedCarFilter(String? carIdentifier) {
@@ -126,9 +138,110 @@ class AppState with ChangeNotifier {
     };
   }
 
+  /// คำนวณค่าใช้จ่ายรวมรายเดือนย้อนหลัง [months] เดือน (เรียงจากเก่าไปใหม่)
+  List<Map<String, dynamic>> getMonthlyExpenses({
+    int months = 6,
+    String? carIdentifier,
+  }) {
+    final now = DateTime.now();
+    final monthTotals = <String, double>{};
+    final monthDates = <DateTime>[];
+
+    for (int i = months - 1; i >= 0; i--) {
+      final monthDate = DateTime(now.year, now.month - i, 1);
+      final key = '${monthDate.year}-${monthDate.month.toString().padLeft(2, '0')}';
+      monthDates.add(monthDate);
+      monthTotals[key] = 0.0;
+    }
+
+    void addToMonth(dynamic dateVal, dynamic amountVal) {
+      if (dateVal == null) return;
+      final parsedDate = DateTime.tryParse(dateVal.toString());
+      if (parsedDate == null) return;
+      final key = '${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}';
+      if (!monthTotals.containsKey(key)) return;
+      final amount = double.tryParse(amountVal?.toString() ?? '0') ?? 0.0;
+      monthTotals[key] = (monthTotals[key] ?? 0.0) + amount;
+    }
+
+    for (final s in getFilteredServices(carIdentifier: carIdentifier)) {
+      addToMonth(s['date'], s['cost']);
+    }
+    for (final f in getFilteredFuelLogs(carIdentifier: carIdentifier)) {
+      addToMonth(f['date'], f['totalAmount']);
+    }
+
+    return monthDates.map((d) {
+      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+      return {
+        'month': d,
+        'total': monthTotals[key] ?? 0.0,
+      };
+    }).toList();
+  }
+
+  /// คำนวณระยะทางสะสมสำหรับเช็คระยะรอบถัดไปจากเลขไมล์จริงของรถ
+  Map<String, double> getServiceIntervalProgress(
+    String carPlate, {
+    double defaultIntervalKm = 10000.0,
+  }) {
+    final carServices = getFilteredServices(carIdentifier: carPlate);
+    final carFuelLogs = getFilteredFuelLogs(carIdentifier: carPlate);
+    final carReminders = getFilteredReminders(carIdentifier: carPlate);
+
+    double lastServiceMileage = 0.0;
+    for (final s in carServices) {
+      final m = double.tryParse(s['mileage']?.toString() ?? '0') ?? 0.0;
+      if (m > lastServiceMileage) lastServiceMileage = m;
+    }
+
+    double latestMileage = lastServiceMileage;
+    for (final f in carFuelLogs) {
+      final m = double.tryParse(f['mileage']?.toString() ?? '0') ?? 0.0;
+      if (m > latestMileage) latestMileage = m;
+    }
+
+    // ถ้ามีการแจ้งเตือนตามเลขไมล์ที่ยังไม่เสร็จและมากกว่าเลขไมล์ซ่อมล่าสุด ให้ใช้เป็นเป้าหมาย
+    double targetInterval = defaultIntervalKm;
+    double? nextDueMileage;
+    for (final r in carReminders) {
+      if (r['type'] == 'mileage' && !(r['isCompleted'] as bool? ?? false)) {
+        final due = double.tryParse(r['dueMileage']?.toString() ?? '0') ?? 0.0;
+        if (due > lastServiceMileage && (nextDueMileage == null || due < nextDueMileage)) {
+          nextDueMileage = due;
+        }
+      }
+    }
+    if (nextDueMileage != null && (nextDueMileage - lastServiceMileage) > 0) {
+      targetInterval = nextDueMileage - lastServiceMileage;
+    }
+
+    double drivenSinceService = 0.0;
+    if (lastServiceMileage > 0) {
+      drivenSinceService = (latestMileage - lastServiceMileage).clamp(0.0, targetInterval);
+    } else if (latestMileage > 0) {
+      drivenSinceService = (latestMileage % targetInterval);
+    }
+
+    return {
+      'currentKm': drivenSinceService,
+      'targetKm': targetInterval,
+      'latestMileage': latestMileage,
+      'lastServiceMileage': lastServiceMileage,
+    };
+  }
+
   Future<void> _ensureInitialized() async {
     if (!_initialized) {
       await _dataService.init();
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        _isDarkMode = prefs.getBool(_darkModePrefKey) ?? false;
+      } catch (e) {
+        if (kDebugMode) {
+          print('Error loading dark mode preference: $e');
+        }
+      }
       _initialized = true;
     }
   }
@@ -189,7 +302,19 @@ class AppState with ChangeNotifier {
   }
 
   Future<void> deleteCar(int index, {String? plate}) async {
-    await _dataService.deleteCar(index, plate: plate);
+    final deletedReminderIds = await _dataService.deleteCar(index, plate: plate);
+    for (final reminderId in deletedReminderIds) {
+      try {
+        await NotificationService().cancel(reminderId);
+      } catch (e) {
+        if (kDebugMode) {
+          print('Error cancelling notification $reminderId: $e');
+        }
+      }
+    }
+    if (plate != null && _selectedCarFilter == plate) {
+      _selectedCarFilter = null;
+    }
     await loadAllData();
   }
 
@@ -256,37 +381,51 @@ class AppState with ChangeNotifier {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
-  /// Import ข้อมูลจาก JSON string เข้าสู่แอป
+  /// Import ข้อมูลจาก JSON string เข้าสู่แอป (ล้างข้อมูลเดิมก่อนนำเข้าเพื่อป้องกันข้อมูลซ้ำ)
   Future<bool> importBackupJson(String jsonString) async {
     try {
-      final Map<String, dynamic> data = json.decode(jsonString);
+      final dynamic decoded = json.decode(jsonString);
+      if (decoded is! Map<String, dynamic>) return false;
+      final Map<String, dynamic> data = decoded;
       if (data['app'] != 'Rakrot') return false;
+
+      await _ensureInitialized();
+      await _dataService.clearAllData();
 
       // เพิ่มรถ
       if (data['cars'] is List) {
         for (var car in data['cars']) {
-          await _dataService.saveCar(Map<String, dynamic>.from(car));
+          if (car is Map) {
+            await _dataService.saveCar(Map<String, dynamic>.from(car));
+          }
         }
       }
       // เพิ่มซ่อม
       if (data['services'] is List) {
         for (var service in data['services']) {
-          await _dataService.saveService(Map<String, dynamic>.from(service));
+          if (service is Map) {
+            await _dataService.saveService(Map<String, dynamic>.from(service));
+          }
         }
       }
       // เพิ่มน้ำมัน
       if (data['fuelLogs'] is List) {
         for (var fuelLog in data['fuelLogs']) {
-          await _dataService.saveFuelLog(Map<String, dynamic>.from(fuelLog));
+          if (fuelLog is Map) {
+            await _dataService.saveFuelLog(Map<String, dynamic>.from(fuelLog));
+          }
         }
       }
       // เพิ่มเตือน
       if (data['reminders'] is List) {
         for (var reminder in data['reminders']) {
-          await _dataService.saveReminder(Map<String, dynamic>.from(reminder));
+          if (reminder is Map) {
+            await _dataService.saveReminder(Map<String, dynamic>.from(reminder));
+          }
         }
       }
 
+      _selectedCarFilter = null;
       await loadAllData();
       return true;
     } catch (e) {

@@ -70,9 +70,7 @@ class _GarageScreenState extends State<GarageScreen> {
   // Widget การ์ดรถ
   Widget _buildCarCard(BuildContext context, Map<String, dynamic> car, int index, AppState appState) {
     final String name = car['name'] ?? 'รถของฉัน';
-    final String make = car['make'] ?? '';
-    final String model = car['model'] ?? '';
-    final String year = car['year']?.toString() ?? '';
+    final String year = car['year']?.toString().trim() ?? '';
     final String plate = car['plate'] ?? '-';
     final String? imagePath = car['imagePath'];
 
@@ -83,10 +81,8 @@ class _GarageScreenState extends State<GarageScreen> {
       }
     }
 
-    // สร้าง subtitle (ยี่ห้อ รุ่น ปี)
-    String subtitle = '$make $model'.trim();
-    if (year.isNotEmpty) subtitle += ' • $year';
-    if (subtitle.isEmpty) subtitle = 'ไม่ระบุรายละเอียด';
+    // สร้าง subtitle จากปีรถที่มีจริงใน CarModel
+    final String subtitle = year.isNotEmpty ? 'ปีรถ $year' : 'ไม่ระบุปีรถ';
 
     return Dismissible(
       key: Key(car['id']?.toString() ?? index.toString()),
@@ -116,7 +112,7 @@ class _GarageScreenState extends State<GarageScreen> {
       },
       onDismissed: (_) async {
         await appState.deleteCar(index, plate: car['plate']);
-        if (mounted) {
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ลบรถเรียบร้อยแล้ว')),
           );
@@ -148,9 +144,9 @@ class _GarageScreenState extends State<GarageScreen> {
                     width: 70,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                     ),
                     child: hasImage
                         ? ClipRRect(
@@ -209,7 +205,7 @@ class _GarageScreenState extends State<GarageScreen> {
                             return Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.amber.withOpacity(0.15),
+                                color: Colors.amber.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(

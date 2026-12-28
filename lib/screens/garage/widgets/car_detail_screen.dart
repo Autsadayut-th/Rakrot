@@ -91,11 +91,11 @@ class CarDetailScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 220,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withOpacity(0.2),
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withValues(alpha: 0.08),
                       spreadRadius: 2,
                       blurRadius: 8,
                       offset: const Offset(0, 4),
@@ -117,20 +117,23 @@ class CarDetailScreen extends StatelessWidget {
                         child: Icon(
                           Icons.directions_car_filled,
                           size: 100,
-                          color: AppColors.primary.withOpacity(0.4),
+                          color: AppColors.primary.withValues(alpha: 0.4),
                         ),
                       ),
               ),
             ),
             const SizedBox(height: 20),
 
-            // 🏎️ Custom Speedometer Gauge Widget
-            SpeedometerGaugeWidget(
-              currentVal: (carServices.length * 2500.0).clamp(0.0, 10000.0),
-              maxVal: 10000.0,
-              title: 'สถานะเช็คระยะรอบถัดไป',
-              unit: 'กิโลเมตรสะสม',
-            ),
+            // 🏎️ Custom Speedometer Gauge Widget (คำนวณจากเลขไมล์จริง)
+            Builder(builder: (context) {
+              final progress = appState.getServiceIntervalProgress(carPlate);
+              return SpeedometerGaugeWidget(
+                currentVal: progress['currentKm'] ?? 0.0,
+                maxVal: progress['targetKm'] ?? 10000.0,
+                title: 'สถานะเช็คระยะรอบถัดไป',
+                unit: 'กิโลเมตรสะสม',
+              );
+            }),
             const SizedBox(height: 20),
 
             // รายละเอียดรถ Card

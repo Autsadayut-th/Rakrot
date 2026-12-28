@@ -217,7 +217,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           await NotificationService().cancel(item['id']);
         }
         await appState.deleteReminder(index, id: item['id']);
-        if (mounted) {
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ลบการแจ้งเตือนแล้ว'), duration: Duration(seconds: 2)),
           );
@@ -281,9 +281,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
+                  color: statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: statusColor.withOpacity(0.3)),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   statusText,

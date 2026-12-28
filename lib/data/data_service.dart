@@ -111,13 +111,70 @@ class DataService {
     await carsBox.put(key, car);
   }
 
-  Future<void> deleteCar(int index, {String? plate}) async {
+  Future<List<int>> deleteCar(int index, {String? plate}) async {
     _ensureInitialized();
     final key = carsBox.keys.firstWhere(
       (k) => plate != null && carsBox.get(k)?.plate == plate,
       orElse: () => index < carsBox.length ? carsBox.keyAt(index) : null,
     );
-    if (key != null) await carsBox.delete(key);
+
+    final String? targetPlate = (plate != null && plate.trim().isNotEmpty)
+        ? plate.trim()
+        : (key != null ? carsBox.get(key)?.plate.trim() : null);
+
+    if (key != null) {
+      await carsBox.delete(key);
+    }
+
+    final deletedReminderIds = <int>[];
+    if (targetPlate != null && targetPlate.isNotEmpty) {
+      bool matchesCar(Map? item) {
+        if (item == null) return false;
+        final itemPlate = item['carPlate']?.toString().trim();
+        final itemIdentifier = item['carIdentifier']?.toString().trim();
+        return itemPlate == targetPlate || itemIdentifier == targetPlate;
+      }
+
+      final serviceKeys = servicesBox.keys
+          .where((k) => matchesCar(servicesBox.get(k)))
+          .toList();
+      if (serviceKeys.isNotEmpty) {
+        await servicesBox.deleteAll(serviceKeys);
+      }
+
+      final fuelKeys = fuelLogsBox.keys
+          .where((k) => matchesCar(fuelLogsBox.get(k)))
+          .toList();
+      if (fuelKeys.isNotEmpty) {
+        await fuelLogsBox.deleteAll(fuelKeys);
+      }
+
+      final reminderKeys = remindersBox.keys
+          .where((k) => matchesCar(remindersBox.get(k)))
+          .toList();
+      for (final rk in reminderKeys) {
+        final id = remindersBox.get(rk)?['id'];
+        if (id is int) {
+          deletedReminderIds.add(id);
+        }
+      }
+      if (reminderKeys.isNotEmpty) {
+        await remindersBox.deleteAll(reminderKeys);
+      }
+    }
+
+    return deletedReminderIds;
+  }
+
+  /// ล้างข้อมูลทั้งหมดในฐานข้อมูล (ใช้ก่อน Restore)
+  Future<void> clearAllData() async {
+    _ensureInitialized();
+    await Future.wait([
+      carsBox.clear(),
+      servicesBox.clear(),
+      fuelLogsBox.clear(),
+      remindersBox.clear(),
+    ]);
   }
 
   // ---------------- Services ----------------

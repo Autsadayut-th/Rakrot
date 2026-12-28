@@ -126,7 +126,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 return Column(
                   children: [
                     DropdownButtonFormField<String>(
-                      value: safeValue,
+                      initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
                         border: OutlineInputBorder(),
@@ -212,9 +212,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withOpacity(0.2),
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outline.withOpacity(0.3)),
+                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
                 ),
                 width: double.infinity,
                 child: RichText(
@@ -241,9 +241,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withOpacity(0.2),
+                  color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outline.withOpacity(0.3)),
+                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
                 ),
                 width: double.infinity,
                 child: RichText(
@@ -298,7 +298,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 'date': DateTime.now().toIso8601String(),
               });
 
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('บันทึกประวัติการเติมน้ำมันเรียบร้อยแล้ว')),

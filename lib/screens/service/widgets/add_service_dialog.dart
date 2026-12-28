@@ -105,7 +105,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 return Column(
                   children: [
                     DropdownButtonFormField<String>(
-                      value: safeValue,
+                      initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
                         border: OutlineInputBorder(),
@@ -291,7 +291,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 });
               }
 
-              if (mounted) {
+              if (context.mounted) {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

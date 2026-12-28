@@ -184,7 +184,7 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
       },
       onDismissed: (_) async {
         await appState.deleteFuelLog(index, id: log['id']);
-        if (mounted) {
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ลบรายการเรียบร้อย'), duration: Duration(seconds: 2)),
           );
@@ -265,9 +265,9 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                   margin: const EdgeInsets.only(top: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
+                    color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.withOpacity(0.3)),
+                    border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
