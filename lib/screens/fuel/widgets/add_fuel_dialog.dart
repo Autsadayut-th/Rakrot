@@ -1,12 +1,20 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/app_state.dart';
 import '../../../../services/fallback_oil_prices.dart';
+import '../../../../services/oil_price_service.dart';
 
 class AddFuelDialog extends StatefulWidget {
   final String? initialCarPlate;
-  const AddFuelDialog({super.key, this.initialCarPlate});
+  final Future<Map<String, double>> Function()? priceFetcher;
+
+  const AddFuelDialog({
+    super.key,
+    this.initialCarPlate,
+    this.priceFetcher,
+  });
 
   @override
   State<AddFuelDialog> createState() => _AddFuelDialogState();
@@ -14,11 +22,15 @@ class AddFuelDialog extends StatefulWidget {
 
 class _AddFuelDialogState extends State<AddFuelDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _intFormat = NumberFormat('#,##0', 'th');
+
   String? selectedFuel;
   String? _selectedCarPlate;
   double totalAmountInput = 0.0;
   double pricePerLiter = 0.0;
   double _calculatedLiters = 0.0;
+  bool _userEditedPrice = false;
+  Map<String, double> _livePrices = {};
 
   static const oilTypes = [
     'ดีเซล ซูเปอร์พาวเวอร์',
@@ -32,46 +44,94 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
   ];
 
   final TextEditingController _totalAmountController = TextEditingController();
+  final TextEditingController _priceController = TextEditingController();
+  final TextEditingController _litersController = TextEditingController();
   final TextEditingController _mileageController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     selectedFuel = oilTypes.first;
-    pricePerLiter = FallbackOilPrices.getPrice(selectedFuel!);
-    _totalAmountController.text = '0.0';
+    pricePerLiter = _defaultPriceFor(selectedFuel!);
+    _priceController.text = pricePerLiter.toStringAsFixed(2);
     _selectedCarPlate = widget.initialCarPlate;
-    _updateCalculatedLiters();
+    _loadLivePrices();
   }
 
   @override
   void dispose() {
     _totalAmountController.dispose();
+    _priceController.dispose();
+    _litersController.dispose();
     _mileageController.dispose();
     super.dispose();
   }
 
-  void _updateCalculatedLiters() {
-    if (pricePerLiter > 0) {
+  double _defaultPriceFor(String fuel) {
+    final live = _livePrices[fuel];
+    if (live != null && live > 0) return live;
+    return FallbackOilPrices.getPrice(fuel);
+  }
+
+  Future<void> _loadLivePrices() async {
+    final fetcher = widget.priceFetcher ?? () => OilPriceService().getLatestPrices();
+    final fetched = await fetcher();
+    if (!mounted || fetched.isEmpty) return;
+
+    setState(() {
+      _livePrices = fetched;
+      if (!_userEditedPrice && selectedFuel != null && fetched.containsKey(selectedFuel)) {
+        pricePerLiter = fetched[selectedFuel]!;
+        _priceController.text = pricePerLiter.toStringAsFixed(2);
+        _recalculateLitersFromAmountAndPrice();
+      }
+    });
+  }
+
+  void _recalculateLitersFromAmountAndPrice() {
+    if (pricePerLiter > 0 && totalAmountInput > 0) {
       _calculatedLiters = totalAmountInput / pricePerLiter;
-    } else {
+      _litersController.text = _calculatedLiters.toStringAsFixed(2);
+    } else if (totalAmountInput <= 0) {
       _calculatedLiters = 0.0;
+      _litersController.text = '';
     }
   }
 
   void _onFuelChanged(String? value) {
     if (value == null) return;
     setState(() {
+      _userEditedPrice = false;
       selectedFuel = value;
-      pricePerLiter = FallbackOilPrices.getPrice(value);
-      _updateCalculatedLiters();
+      pricePerLiter = _defaultPriceFor(value);
+      _priceController.text = pricePerLiter.toStringAsFixed(2);
+      _recalculateLitersFromAmountAndPrice();
     });
   }
 
   void _onTotalAmountChanged(String val) {
     setState(() {
-      totalAmountInput = double.tryParse(val) ?? 0.0;
-      _updateCalculatedLiters();
+      totalAmountInput = double.tryParse(val.trim()) ?? 0.0;
+      _recalculateLitersFromAmountAndPrice();
+    });
+  }
+
+  void _onPriceChanged(String val) {
+    setState(() {
+      _userEditedPrice = true;
+      pricePerLiter = double.tryParse(val.trim()) ?? 0.0;
+      _recalculateLitersFromAmountAndPrice();
+    });
+  }
+
+  void _onLitersChanged(String val) {
+    setState(() {
+      final liters = double.tryParse(val.trim()) ?? 0.0;
+      _calculatedLiters = liters;
+      if (liters > 0 && totalAmountInput > 0) {
+        pricePerLiter = totalAmountInput / liters;
+        _priceController.text = pricePerLiter.toStringAsFixed(2);
+      }
     });
   }
 
@@ -84,6 +144,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     if (_selectedCarPlate == null && cars.isNotEmpty) {
       _selectedCarPlate = cars.first['plate'];
     }
+
+    final latestKnownMileage = appState.getLatestCarMileage(_selectedCarPlate);
+    final latestFuelMileage = appState.getLatestFuelMileage(_selectedCarPlate);
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
@@ -166,11 +229,12 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
 
               // จำนวนเงิน
               TextFormField(
+                key: const Key('fuel_amount_input'),
                 controller: _totalAmountController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
                   labelText: 'จำนวนเงิน (บาท)',
-                  hintText: 'เช่น 500.0',
+                  hintText: 'เช่น 1000',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.attach_money),
                   suffixText: 'บาท',
@@ -178,91 +242,97 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 ),
                 onChanged: _onTotalAmountChanged,
                 validator: (val) {
-                  if (val == null || val.isEmpty) {
+                  if (val == null || val.trim().isEmpty) {
                     return 'กรุณาป้อนจำนวนเงิน';
                   }
-                  final amt = double.tryParse(val);
+                  final amt = double.tryParse(val.trim());
                   if (amt == null || amt <= 0) {
                     return 'จำนวนเงินต้องมากกว่า 0';
-                  }
-                  if (pricePerLiter <= 0) {
-                    return 'ไม่สามารถคำนวณลิตรได้';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
 
-              // เลขไมล์ปัจจุบัน (Optional)
-              TextFormField(
-                controller: _mileageController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'เลขไมล์ปัจจุบัน (ถ้ามี)',
-                  hintText: 'เช่น 120500',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.speed),
-                  suffixText: 'กม.',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                ),
+              // ราคาต่อลิตร และ ปริมาณน้ำมัน (แก้ไขได้ทั้งคู่ตามหน้าตู้ปั๊ม)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('fuel_price_input'),
+                      controller: _priceController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'ราคา/ลิตร',
+                        suffixText: '฿',
+                        border: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      onChanged: _onPriceChanged,
+                      validator: (val) {
+                        final p = double.tryParse(val?.trim() ?? '');
+                        if (p == null || p <= 0) return 'ระบุราคา';
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('fuel_liters_input'),
+                      controller: _litersController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'ปริมาณน้ำมัน',
+                        hintText: 'ตามหน้าตู้',
+                        suffixText: 'ลิตร',
+                        border: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      onChanged: _onLitersChanged,
+                      validator: (val) {
+                        final l = double.tryParse(val?.trim() ?? '');
+                        if (l == null || l <= 0) return 'ระบุลิตร';
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 
-              // แสดงราคาต่อลิตร
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
+              // เลขไมล์ปัจจุบัน
+              TextFormField(
+                key: const Key('fuel_mileage_input'),
+                controller: _mileageController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'เลขไมล์ปัจจุบัน (เพื่อคำนวณ ลิตร/กม.)',
+                  hintText: latestKnownMileage != null
+                      ? 'มากกว่า ${_intFormat.format(latestKnownMileage)}'
+                      : 'เช่น 120500',
+                  helperText: latestKnownMileage != null
+                      ? 'เลขไมล์ล่าสุดของรถคันนี้: ${_intFormat.format(latestKnownMileage)} กม.'
+                      : 'กรอกเลขไมล์ทุกครั้งที่เติมเพื่อวัด ลิตร/กม. อัตโนมัติ',
+                  helperMaxLines: 2,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.speed),
+                  suffixText: 'กม.',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
-                width: double.infinity,
-                child: RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
-                    children: <TextSpan>[
-                      const TextSpan(text: 'ราคาต่อลิตร: '),
-                      TextSpan(
-                        text: pricePerLiter.toStringAsFixed(2),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const TextSpan(text: ' บาท'),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // แสดงจำนวนลิตรที่คำนวณได้
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
-                ),
-                width: double.infinity,
-                child: RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
-                    children: <TextSpan>[
-                      const TextSpan(text: 'จะได้รับน้ำมันประมาณ: '),
-                      TextSpan(
-                        text: _calculatedLiters.toStringAsFixed(2),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.secondary,
-                        ),
-                      ),
-                      const TextSpan(text: ' ลิตร'),
-                    ],
-                  ),
-                ),
+                validator: (val) {
+                  final trimmed = val?.trim() ?? '';
+                  if (trimmed.isEmpty) return null;
+                  final m = int.tryParse(trimmed);
+                  if (m == null || m <= 0) {
+                    return 'กรุณากรอกเลขไมล์ที่ถูกต้อง';
+                  }
+                  if (latestFuelMileage != null && m < latestFuelMileage) {
+                    return 'เลขไมล์น้อยกว่าครั้งล่าสุด (${_intFormat.format(latestFuelMileage)} กม.)';
+                  }
+                  return null;
+                },
               ),
             ],
           ),
@@ -277,9 +347,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
         FilledButton(
           onPressed: () async {
             if (_formKey.currentState!.validate()) {
-              if (pricePerLiter <= 0) {
+              if (_calculatedLiters <= 0 || pricePerLiter <= 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('ไม่สามารถบันทึกได้: ราคาต่อลิตรไม่ถูกต้อง')),
+                  const SnackBar(content: Text('ไม่สามารถบันทึกได้: ปริมาณหรือราคาต่อลิตรไม่ถูกต้อง')),
                 );
                 return;
               }

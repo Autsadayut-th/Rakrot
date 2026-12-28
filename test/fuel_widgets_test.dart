@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
+import 'package:rakrot/providers/app_state.dart';
+import 'package:rakrot/screens/fuel/widgets/add_fuel_dialog.dart';
+import 'package:rakrot/services/oil_price_service.dart';
+
+class FakeAppState extends AppState {
+  final List<Map<String, dynamic>> fakeCars;
+  final List<Map<String, dynamic>> fakeServices;
+  final List<Map<String, dynamic>> fakeFuelLogs;
+
+  FakeAppState({
+    List<Map<String, dynamic>>? cars,
+    List<Map<String, dynamic>>? services,
+    List<Map<String, dynamic>>? fuelLogs,
+  })  : fakeCars = cars ?? [],
+        fakeServices = services ?? [],
+        fakeFuelLogs = fuelLogs ?? [];
+
+  @override
+  List<Map<String, dynamic>> get cars => List.unmodifiable(fakeCars);
+
+  @override
+  List<Map<String, dynamic>> get services => List.unmodifiable(fakeServices);
+
+  @override
+  List<Map<String, dynamic>> get fuelLogs => List.unmodifiable(fakeFuelLogs);
+
+  @override
+  Future<void> addFuelLog(Map<String, dynamic> fuelLog) async {
+    fakeFuelLogs.insert(0, fuelLog);
+    notifyListeners();
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('th');
+  });
+
+  group('OilPriceService.extractPricesFromJson', () {
+    test('maps Thai oil API keys safely and ignores missing or malformed entries', () {
+      final sampleJson = {
+        'response': {
+          'stations': {
+            'ptt': {
+              'gasoline_95': {'price': '44.55'},
+              'gasohol_95': {'price': '35.15'},
+              'gasohol_91': {'price': '34.88'},
+              'gasohol_e20': {'price': '33.04'},
+              'gasohol_e85': {'price': ''},
+              'diesel_b7': {'price': '32.94'},
+              'premium_diesel': null,
+            },
+          },
+        },
+      };
+
+      final prices = OilPriceService.extractPricesFromJson(sampleJson);
+
+      expect(prices['เบนซิน'], 44.55);
+      expect(prices['แก๊สโซฮอล์ 95'], 35.15);
+      expect(prices['แก๊สโซฮอล์ 91'], 34.88);
+      expect(prices['แก๊สโซฮอล์ E20'], 33.04);
+      expect(prices['ดีเซล B7'], 32.94);
+      expect(prices.containsKey('แก๊สโซฮอล์ E85'), isFalse);
+      expect(prices.containsKey('ดีเซล ซูเปอร์พาวเวอร์'), isFalse);
+    });
+  });
+
+  group('AddFuelDialog', () {
+    testWidgets('updates liters from amount/price and allows overriding exact pump liters', (
+      WidgetTester tester,
+    ) async {
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Civic', 'plate': 'กข 1234', 'year': '2024'},
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: MaterialApp(
+            home: Scaffold(
+              body: AddFuelDialog(
+                initialCarPlate: 'กข 1234',
+                priceFetcher: () async => {
+                  'ดีเซล ซูเปอร์พาวเวอร์': 32.00,
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('fuel_amount_input')), '1000');
+      await tester.pump();
+
+      final litersField = tester.widget<TextFormField>(
+        find.byKey(const Key('fuel_liters_input')),
+      );
+      expect(litersField.controller!.text, '31.25');
+
+      // ผู้ใช้แก้จำนวนลิตรตามหน้าตู้ปั๊มจริงเป็น 32.00 ลิตร และกรอกเลขไมล์ 10400
+      await tester.enterText(find.byKey(const Key('fuel_liters_input')), '32.00');
+      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '10400');
+      await tester.pump();
+
+      await tester.tap(find.text('บันทึก'));
+      await tester.pumpAndSettle();
+
+      expect(appState.fakeFuelLogs, hasLength(1));
+      expect(appState.fakeFuelLogs.first['liters'], closeTo(32.0, 0.001));
+      expect(appState.fakeFuelLogs.first['totalAmount'], closeTo(1000.0, 0.001));
+      expect(appState.fakeFuelLogs.first['mileage'], 10400);
+    });
+
+    testWidgets('shows latest car mileage helper and blocks backwards odometer entry', (
+      WidgetTester tester,
+    ) async {
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Civic', 'plate': 'กข 1234', 'year': '2024'},
+        ],
+        fuelLogs: [
+          {
+            'id': 1,
+            'carPlate': 'กข 1234',
+            'mileage': 50000,
+            'liters': 30.0,
+            'totalAmount': 960.0,
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: MaterialApp(
+            home: Scaffold(
+              body: AddFuelDialog(
+                initialCarPlate: 'กข 1234',
+                priceFetcher: () async => {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('เลขไมล์ล่าสุดของรถคันนี้: 50,000 กม.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('fuel_amount_input')), '900');
+      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '49000');
+      await tester.pump();
+
+      await tester.tap(find.text('บันทึก'));
+      await tester.pump();
+
+      expect(find.text('เลขไมล์น้อยกว่าครั้งล่าสุด (50,000 กม.)'), findsOneWidget);
+      expect(appState.fakeFuelLogs, hasLength(1)); // ยังไม่เพิ่มรายการผิดเข้าไป
+    });
+  });
+}
