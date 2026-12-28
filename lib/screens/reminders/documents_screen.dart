@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -7,7 +8,8 @@ import '../../services/vehicle_documents.dart';
 import '../../widgets/shared/confirm_delete_dialog.dart';
 
 class DocumentsScreen extends StatefulWidget {
-  const DocumentsScreen({super.key});
+  final String? initialCarPlate;
+  const DocumentsScreen({super.key, this.initialCarPlate});
 
   @override
   State<DocumentsScreen> createState() => _DocumentsScreenState();
@@ -106,12 +108,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final cars = state.cars.where((c) =>
-        state.selectedCarFilter == null ||
-        state.selectedCarFilter == c['plate']);
+    final plate = widget.initialCarPlate ?? state.selectedCarFilter;
+    final cars = state.cars.where((c) => plate == null || plate == c['plate']);
     final docs = state.documents;
     return Scaffold(
-      appBar: AppBar(title: const Text('เอกสารรถ')),
+      appBar: AppBar(
+        flexibleSpace: AppTheme.header,title: const Text('เอกสารรถ')),
       body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('วันหมดอายุเอกสาร',
@@ -174,6 +176,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 ? 'หมดอายุวันนี้'
                 : 'เหลือ $days วัน';
     return ListTile(
+      leading: Icon(switch (type) {
+        VehicleDocument.tax => Icons.receipt_long_outlined,
+        VehicleDocument.compulsory => Icons.health_and_safety_outlined,
+        VehicleDocument.insurance => Icons.shield_outlined,
+      }, color:color),
       key: ValueKey('$plate-${type.name}'),
       onTap: _busy ? null : () => _change(plate, type, expiry),
       title:

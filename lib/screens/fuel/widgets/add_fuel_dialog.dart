@@ -182,10 +182,10 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     final latestFuelMileage = appState.getLatestFuelMileage(_selectedCarPlate);
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: Text(
         widget.original == null ? 'บันทึกการเติมน้ำมัน' : 'แก้ไขรายการเติมน้ำมัน',
-        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         textAlign: TextAlign.center,
       ),
       content: SingleChildScrollView(
@@ -229,7 +229,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                       initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
-                        border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.directions_car),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
@@ -258,7 +257,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 onChanged: _onFuelChanged,
                 decoration: const InputDecoration(
                   labelText: 'ชนิดน้ำมัน',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.local_gas_station),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -273,7 +271,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 decoration: const InputDecoration(
                   labelText: 'จำนวนเงิน (บาท)',
                   hintText: 'เช่น 1000',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.attach_money),
                   suffixText: 'บาท',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -304,7 +301,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                       decoration: const InputDecoration(
                         labelText: 'ราคา/ลิตร',
                         suffixText: '฿',
-                        border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       onChanged: _onPriceChanged,
@@ -325,7 +321,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                         labelText: 'ปริมาณน้ำมัน',
                         hintText: 'ตามหน้าตู้',
                         suffixText: 'ลิตร',
-                        border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       onChanged: _onLitersChanged,
@@ -365,7 +360,6 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                       ? 'เลขไมล์ล่าสุดของรถคันนี้: ${_intFormat.format(latestKnownMileage)} กม.'
                       : 'กรอกเลขไมล์ทุกครั้งที่เติมเพื่อวัด ลิตร/กม. อัตโนมัติ',
                   helperMaxLines: 2,
-                  border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.speed),
                   suffixText: 'กม.',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

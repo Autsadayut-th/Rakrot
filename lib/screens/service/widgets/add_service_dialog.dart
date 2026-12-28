@@ -2,7 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/app_colors.dart';
+
 import '../../../providers/app_state.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -80,10 +80,10 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
     }
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: Text(
         widget.original == null ? 'บันทึกการซ่อมบำรุง' : 'แก้ไขรายการซ่อมบำรุง',
-        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         textAlign: TextAlign.center,
       ),
       content: SingleChildScrollView(
@@ -127,7 +127,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                       initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
-                        border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.directions_car),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
@@ -149,7 +148,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 decoration: const InputDecoration(
                   labelText: 'ประเภทการซ่อม / อะไหล่',
                   hintText: 'เช่น เปลี่ยนน้ำมันเครื่อง, ผ้าเบรก',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.build),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -164,7 +162,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 decoration: const InputDecoration(
                   labelText: 'เลขไมล์ปัจจุบัน',
                   hintText: 'เช่น 120000',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.speed),
                   suffixText: 'กม.',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -189,7 +186,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 decoration: const InputDecoration(
                   labelText: 'ค่าใช้จ่าย',
                   hintText: 'เช่น 1500.50',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.attach_money),
                   suffixText: 'บาท',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -213,7 +209,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 controller: _dateController,
                 decoration: InputDecoration(
                   labelText: 'วันที่ซ่อมบำรุง',
-                  border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.calendar_today),
                   suffixIcon: Icon(Icons.arrow_drop_down, color: theme.colorScheme.onSurface),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -229,7 +224,6 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 decoration: const InputDecoration(
                   labelText: 'หมายเหตุ / อู่ที่ซ่อม (ถ้ามี)',
                   hintText: 'เช่น อู่ช่างเอก',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.note),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -244,7 +238,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: Icon(_receiptPath != null ? Icons.check_circle : Icons.receipt_long,
-                    color: _receiptPath != null ? Colors.green : AppColors.primary),
+                    color: _receiptPath != null ? theme.colorScheme.secondary : theme.colorScheme.primary),
                 label: Text(_receiptPath != null ? 'แนบรูปใบเสร็จแล้ว' : 'แนบรูปถ่ายใบเสร็จ/บิล (ถ้ามี)'),
                 onPressed: () async {
                   final picker = ImagePicker();

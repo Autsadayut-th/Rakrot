@@ -1,8 +1,9 @@
+import '../../../core/theme/app_theme.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../reminders/documents_screen.dart';
 import '../../../../providers/app_state.dart';
 import '../../../../services/pdf_service.dart';
 import '../../../../widgets/shared/confirm_delete_dialog.dart';
@@ -40,12 +41,13 @@ class CarDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: AppTheme.header,
         title: Text(
           car['name'] ?? 'รายละเอียดรถ',
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+          style:
+              const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
-        backgroundColor: AppColors.primary,
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
@@ -64,7 +66,8 @@ class CarDetailScreen extends StatelessWidget {
             onPressed: () async {
               final confirm = await ConfirmDeleteDialog.show(
                 context,
-                content: 'คุณต้องการลบรถคันนี้และข้อมูลที่เกี่ยวข้องทั้งหมดใช่หรือไม่?',
+                content:
+                    'คุณต้องการลบรถคันนี้และข้อมูลที่เกี่ยวข้องทั้งหมดใช่หรือไม่?',
               );
               if (confirm == true) {
                 await appState.deleteCar(carIndex, plate: car['plate']);
@@ -89,9 +92,9 @@ class CarDetailScreen extends StatelessWidget {
               tag: 'car_image_$carIndex',
               child: Container(
                 width: double.infinity,
-                height: 220,
+                height: hasImage ? 220 : 120,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
+                  gradient: AppTheme.gradient,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
@@ -109,15 +112,16 @@ class CarDetailScreen extends StatelessWidget {
                           File(imagePath!),
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const Center(
-                            child: Icon(Icons.broken_image, size: 60, color: Colors.grey),
+                            child: Icon(Icons.broken_image,
+                                size: 60, color: Colors.grey),
                           ),
                         ),
                       )
                     : Center(
                         child: Icon(
                           Icons.directions_car_filled,
-                          size: 100,
-                          color: AppColors.primary.withValues(alpha: 0.4),
+                          size: 70,
+                          color: Colors.white70,
                         ),
                       ),
               ),
@@ -142,28 +146,53 @@ class CarDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    _buildDetailRow(context, icon: Icons.label_outline, label: 'ชื่อรถ', value: car['name'] ?? '-', isTitle: true),
+                    _buildDetailRow(context,
+                        icon: Icons.label_outline,
+                        label: 'ชื่อรถ',
+                        value: car['name'] ?? '-',
+                        isTitle: true),
                     const Divider(height: 20),
-                    _buildDetailRow(context, icon: Icons.credit_card, label: 'เลขทะเบียน', value: car['plate'] ?? '-'),
+                    _buildDetailRow(context,
+                        icon: Icons.credit_card,
+                        label: 'เลขทะเบียน',
+                        value: car['plate'] ?? '-'),
                     const Divider(height: 20),
-                    _buildDetailRow(context, icon: Icons.calendar_today, label: 'ปีรถ', value: car['year'] ?? '-'),
+                    _buildDetailRow(context,
+                        icon: Icons.calendar_today,
+                        label: 'ปีรถ',
+                        value: car['year'] ?? '-'),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
+            Card(
+                child: ListTile(
+              leading: const Icon(Icons.folder_copy_outlined),
+              title: const Text('เอกสารรถ'),
+              subtitle: const Text('ภาษีรถ • พ.ร.บ. • ประกันรถยนต์'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          DocumentsScreen(initialCarPlate: carPlate))),
+            )),
+            const SizedBox(height: 16),
             // ปุ่ม PDF Button
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.picture_as_pdf),
-                label: const Text('ส่งออกรายงาน PDF ประวัติการซ่อมบำรุง', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                label: const Text('ส่งออกรายงาน PDF',
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 onPressed: () {
                   PdfService.generateAndPreviewServiceReport(
                     car: car,
@@ -179,8 +208,13 @@ class CarDetailScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('🛠️ ประวัติการซ่อมบำรุง', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)),
-                Text('${carServices.length} รายการ', style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                Expanded(
+                    child: Text('ประวัติการซ่อมบำรุง',
+                        style: theme.textTheme.titleMedium)),
+                Text('${carServices.length} รายการ',
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 8),
@@ -188,7 +222,9 @@ class CarDetailScreen extends StatelessWidget {
             if (carServices.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: Text('ไม่มีประวัติการซ่อมบำรุงสำหรับรถคันนี้', style: TextStyle(color: Colors.grey))),
+                child: Center(
+                    child: Text('ไม่มีประวัติการซ่อมบำรุงสำหรับรถคันนี้',
+                        style: TextStyle(color: Colors.grey))),
               )
             else
               ...carServices.map((s) {
@@ -196,18 +232,21 @@ class CarDetailScreen extends StatelessWidget {
                 try {
                   dateObj = DateTime.parse(s['date']);
                 } catch (_) {}
-                final cost = double.tryParse(s['cost']?.toString() ?? '0') ?? 0.0;
+                final cost =
+                    double.tryParse(s['cost']?.toString() ?? '0') ?? 0.0;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE3F2FD),
-                      child: Icon(Icons.build, color: Colors.blue, size: 20),
-                    ),
-                    title: Text(s['serviceType'] ?? 'ซ่อมบำรุง', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('${dateObj != null ? dateFormat.format(dateObj) : s['date']} • ${s['mileage']} กม.'),
-                    trailing: Text('฿${currencyFormat.format(cost)}', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                    leading: Icon(Icons.build),
+                    title: Text(s['serviceType'] ?? 'ซ่อมบำรุง',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(
+                        '${dateObj != null ? dateFormat.format(dateObj) : s['date']} • ${s['mileage']} กม.'),
+                    trailing: Text('฿${currencyFormat.format(cost)}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.secondary)),
                   ),
                 );
               }),
@@ -218,8 +257,13 @@ class CarDetailScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('⛽ ประวัติการเติมน้ำมัน', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)),
-                Text('${carFuelLogs.length} รายการ', style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                Expanded(
+                    child: Text('ประวัติการเติมน้ำมัน',
+                        style: theme.textTheme.titleMedium)),
+                Text('${carFuelLogs.length} รายการ',
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 8),
@@ -227,7 +271,9 @@ class CarDetailScreen extends StatelessWidget {
             if (carFuelLogs.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: Text('ไม่มีประวัติการเติมน้ำมันสำหรับรถคันนี้', style: TextStyle(color: Colors.grey))),
+                child: Center(
+                    child: Text('ไม่มีประวัติการเติมน้ำมันสำหรับรถคันนี้',
+                        style: TextStyle(color: Colors.grey))),
               )
             else
               ...carFuelLogs.map((f) {
@@ -235,19 +281,23 @@ class CarDetailScreen extends StatelessWidget {
                 try {
                   dateObj = DateTime.parse(f['date']);
                 } catch (_) {}
-                final total = double.tryParse(f['totalAmount']?.toString() ?? '0') ?? 0.0;
-                final liters = double.tryParse(f['liters']?.toString() ?? '0') ?? 0.0;
+                final total =
+                    double.tryParse(f['totalAmount']?.toString() ?? '0') ?? 0.0;
+                final liters =
+                    double.tryParse(f['liters']?.toString() ?? '0') ?? 0.0;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE8F5E9),
-                      child: Icon(Icons.local_gas_station, color: Colors.green, size: 20),
-                    ),
-                    title: Text(f['fuelType'] ?? 'น้ำมัน', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('${dateObj != null ? dateFormat.format(dateObj) : f['date']} • ${liters.toStringAsFixed(2)} ลิตร'),
-                    trailing: Text('฿${currencyFormat.format(total)}', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                    leading: Icon(Icons.local_gas_station),
+                    title: Text(f['fuelType'] ?? 'น้ำมัน',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(
+                        '${dateObj != null ? dateFormat.format(dateObj) : f['date']} • ${liters.toStringAsFixed(2)} ลิตร'),
+                    trailing: Text('฿${currencyFormat.format(total)}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.secondary)),
                   ),
                 );
               }),
@@ -258,7 +308,11 @@ class CarDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(BuildContext context, {required IconData icon, required String label, required String value, bool isTitle = false}) {
+  Widget _buildDetailRow(BuildContext context,
+      {required IconData icon,
+      required String label,
+      required String value,
+      bool isTitle = false}) {
     final theme = Theme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,13 +323,22 @@ class CarDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600)),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(
                 value,
                 style: isTitle
-                    ? TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.titleMedium?.color)
-                    : TextStyle(fontSize: 15, color: Theme.of(context).textTheme.titleMedium?.color),
+                    ? TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).textTheme.titleMedium?.color)
+                    : TextStyle(
+                        fontSize: 15,
+                        color: Theme.of(context).textTheme.titleMedium?.color),
               ),
             ],
           ),

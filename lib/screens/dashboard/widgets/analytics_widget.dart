@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/constants/app_colors.dart';
+
 import '../../../services/fuel_calculator.dart';
 import '../../../../providers/app_state.dart';
 
@@ -33,8 +33,6 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
     final double fuelPercent = (fuelCost / totalCost) * 100;
 
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -63,7 +61,7 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                           constraints: const BoxConstraints(minHeight: 44),
                           decoration: BoxDecoration(
                               color: _selectedTab == tab.$1
-                                  ? AppColors.primary
+                                  ? Theme.of(context).colorScheme.primary
                                   : null,
                               borderRadius: BorderRadius.circular(10)),
                           child: Text(tab.$2,
@@ -71,7 +69,7 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: _selectedTab == tab.$1
-                                      ? Colors.white
+                                      ? Theme.of(context).colorScheme.onPrimary
                                       : null)),
                         )),
                   )),
@@ -92,7 +90,7 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                         sections: [
                           if (serviceCost > 0)
                             PieChartSectionData(
-                              color: Colors.blue,
+                              color: const Color(0xFF3265A8),
                               value: serviceCost,
                               title: '${servicePercent.toStringAsFixed(0)}%',
                               radius: 35,
@@ -104,7 +102,7 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                             ),
                           if (fuelCost > 0)
                             PieChartSectionData(
-                              color: Colors.green,
+                              color: const Color(0xFF087C70),
                               value: fuelCost,
                               title: '${fuelPercent.toStringAsFixed(0)}%',
                               radius: 35,
@@ -123,13 +121,13 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                     child: Column(
                       children: [
                         _buildLegendRow(
-                          color: Colors.blue,
+                          color: const Color(0xFF3265A8),
                           title: 'ค่าซ่อมบำรุง',
                           valueStr: '฿${currencyFormat.format(serviceCost)}',
                         ),
                         const SizedBox(height: 12),
                         _buildLegendRow(
-                          color: Colors.green,
+                          color: const Color(0xFF087C70),
                           title: 'ค่าน้ำมัน',
                           valueStr: '฿${currencyFormat.format(fuelCost)}',
                         ),
@@ -222,13 +220,13 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                           spots: spots,
                           isCurved: true,
                           preventCurveOverShooting: true,
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           barWidth: 3,
                           isStrokeCapRound: true,
                           dotData: const FlDotData(show: true),
                           belowBarData: BarAreaData(
                             show: true,
-                            color: AppColors.primary.withValues(alpha: 0.15),
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                           ),
                         ),
                       ],

@@ -39,6 +39,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
     }
 
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: const Text('เพิ่มการแจ้งเตือน'),
       content: SingleChildScrollView(
         child: Form(
@@ -72,11 +73,10 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
 
                 return Column(
                   children: [
-                    DropdownButtonFormField<String>(
+                    DropdownButtonFormField<String>(isExpanded: true,
                       initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
-                        border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.directions_car),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
@@ -98,7 +98,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
                 decoration: const InputDecoration(
                   labelText: 'หัวข้อการเตือน',
                   hintText: 'เช่น ต่อภาษีรถยนต์, ต่อ พ.ร.บ.',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.edit_note),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -130,11 +129,10 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
               const SizedBox(height: 16),
 
               // ประเภท
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true,
                 initialValue: _selectedType,
                 decoration: const InputDecoration(
                   labelText: 'ประเภทการเตือน',
-                  border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.category),
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -186,7 +184,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
       decoration: const InputDecoration(
         labelText: 'วันที่และเวลาครบกำหนด',
         suffixIcon: Icon(Icons.calendar_month),
-        border: OutlineInputBorder(),
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
       readOnly: true,
@@ -229,7 +226,6 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
       decoration: const InputDecoration(
         labelText: 'เลขไมล์ที่ครบกำหนด (กม.)',
         suffixIcon: Icon(Icons.speed),
-        border: OutlineInputBorder(),
         hintText: 'เช่น 130000',
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),

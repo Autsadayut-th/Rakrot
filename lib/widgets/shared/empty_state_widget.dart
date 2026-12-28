@@ -24,21 +24,21 @@ class EmptyStateWidget extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(28,24,28,24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: iconBackgroundColor ?? theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-                shape: BoxShape.circle,
+                color: (iconBackgroundColor ?? theme.colorScheme.secondary).withValues(alpha: theme.brightness == Brightness.dark ? 0.12 : 0.65),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
                 icon,
-                size: 64,
-                color: iconColor ?? theme.colorScheme.primary.withValues(alpha: 0.6),
+                size: 48,
+                color: theme.brightness == Brightness.dark ? iconColor : theme.colorScheme.primary,
               ),
             ),
             const SizedBox(height: 20),

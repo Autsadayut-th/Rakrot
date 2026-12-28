@@ -44,6 +44,25 @@ void main() {
     await initializeDateFormatting('th');
   });
 
+  testWidgets('compact dashboard restores selected car and opens its documents', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = FakeAppState(cars: [
+      {'plate': 'AA', 'name': 'Car A', 'year': '2021'},
+      {'plate': 'BB', 'name': 'Car B', 'year': '2023'},
+    ], fuelLogs: [
+      {'carPlate': 'BB', 'mileage': 123456, 'liters': 12.0, 'totalAmount': 400.0, 'date': '2026-12-01'},
+    ])..setSelectedCarFilter('BB');
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+      value: state, child: MaterialApp(theme: ThemeData.dark(), home: const DashboardScreen())));
+    await tester.pumpAndSettle();
+    expect(find.text('123,456 กม.').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('เอกสารรถ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Car B • BB'), findsOneWidget);
+    expect(find.text('Car A • AA'), findsNothing);
+  });
+
   group('OilPriceService.extractPricesFromJson', () {
     test('maps Thai oil API keys safely and ignores missing or malformed entries', () {
       final sampleJson = {

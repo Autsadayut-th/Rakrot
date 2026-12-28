@@ -25,8 +25,6 @@ class FuelConsumptionCard extends StatelessWidget {
     final activeFilter = carIdentifier ?? appState.selectedCarFilter;
 
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -53,7 +51,7 @@ class FuelConsumptionCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: isDark ? 0.3 : 0.1),
+                        color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.3 : 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -80,7 +78,7 @@ class FuelConsumptionCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.08),
+                        color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.08),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -158,7 +156,7 @@ class FuelConsumptionCard extends StatelessWidget {
               const Divider(height: 20),
               Row(
                 children: [
-                  Icon(Icons.route_outlined, size: 15, color: Colors.grey[500]),
+                  Icon(Icons.route_outlined, size: 15, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

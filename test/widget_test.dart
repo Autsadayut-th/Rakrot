@@ -34,7 +34,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Rakrot Dashboard'), findsOneWidget);
+    expect(find.text('Rakrot'), findsOneWidget);
     expect(find.text('ยินดีต้อนรับสู่ Rakrot'), findsOneWidget);
     expect(appState.isDarkMode, isFalse);
 

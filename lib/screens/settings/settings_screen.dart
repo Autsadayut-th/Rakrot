@@ -1,7 +1,8 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
+
 import '../../providers/app_state.dart';
 
 import '../../services/csv_service.dart';
@@ -13,13 +14,8 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.table_chart, color: Colors.orange),
-            SizedBox(width: 8),
-            Text('ส่งออก CSV (Excel)'),
-          ],
-        ),
+        icon: const Icon(Icons.table_chart),
+        title: const Text('ส่งออก CSV (Excel)'),
         content: const Text(
           'เลือกประเภทข้อมูลที่ต้องการคัดลอกในรูปแบบ CSV เพื่อนำไปเปิดทำบัญชีต่อใน Excel หรือ Google Sheets:',
           style: TextStyle(fontSize: 13),
@@ -32,14 +28,15 @@ class SettingsScreen extends StatelessWidget {
               if (ctx.mounted) Navigator.pop(ctx);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('คัดลอก CSV ประวัติการซ่อมบำรุงลงคลีปบอร์ดเรียบร้อยแล้ว')),
+                  const SnackBar(
+                      content: Text(
+                          'คัดลอก CSV ประวัติการซ่อมบำรุงลงคลีปบอร์ดเรียบร้อยแล้ว')),
                 );
               }
             },
             child: const Text('ประวัติการซ่อม (CSV)'),
           ),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
             icon: const Icon(Icons.copy, size: 18),
             label: const Text('ประวัติน้ำมัน (CSV)'),
             onPressed: () async {
@@ -48,7 +45,9 @@ class SettingsScreen extends StatelessWidget {
               if (ctx.mounted) Navigator.pop(ctx);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('คัดลอก CSV ประวัติเติมน้ำมันลงคลีปบอร์ดเรียบร้อยแล้ว')),
+                  const SnackBar(
+                      content: Text(
+                          'คัดลอก CSV ประวัติเติมน้ำมันลงคลีปบอร์ดเรียบร้อยแล้ว')),
                 );
               }
             },
@@ -63,13 +62,8 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.cloud_upload_outlined, color: AppColors.primary),
-            SizedBox(width: 8),
-            Text('สำรองข้อมูล (Backup)'),
-          ],
-        ),
+        icon: const Icon(Icons.cloud_upload_outlined),
+        title: const Text('สำรองข้อมูล (Backup)'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +77,7 @@ class SettingsScreen extends StatelessWidget {
               height: 150,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.grey[200],
+                color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: SingleChildScrollView(
@@ -107,7 +101,8 @@ class SettingsScreen extends StatelessWidget {
               Clipboard.setData(ClipboardData(text: jsonStr));
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('คัดลอกข้อมูลสำรองลงคลีปบอร์ดเรียบร้อยแล้ว')),
+                const SnackBar(
+                    content: Text('คัดลอกข้อมูลสำรองลงคลีปบอร์ดเรียบร้อยแล้ว')),
               );
             },
           ),
@@ -121,13 +116,8 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.cloud_download_outlined, color: Colors.green),
-            SizedBox(width: 8),
-            Text('นำเข้าข้อมูล (Restore)'),
-          ],
-        ),
+        icon: const Icon(Icons.cloud_download_outlined),
+        title: const Text('นำเข้าข้อมูล (Restore)'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +144,6 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('ยกเลิก'),
           ),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: Colors.green),
             icon: const Icon(Icons.download, size: 18),
             label: const Text('นำเข้าข้อมูล'),
             onPressed: () async {
@@ -187,77 +176,78 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ตั้งค่า & สำรองข้อมูล'),
-        backgroundColor: AppColors.primary,
+        flexibleSpace: AppTheme.header,
+        title: const Text('ตั้งค่าและสำรองข้อมูล'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('การสำรองและคืนค่าข้อมูล',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary)),
+          Card(
+              child: SwitchListTile(
+            secondary: Icon(appState.isDarkMode
+                ? Icons.dark_mode_rounded
+                : Icons.light_mode_rounded),
+            title: const Text('โหมดมืด'),
+            value: appState.isDarkMode,
+            onChanged: (_) => appState.toggleDarkMode(),
+          )),
+          const SizedBox(height: 20),
+          const Text('สำรองและส่งออกข้อมูล',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 12),
-
           Card(
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE8EAF6),
-                child: Icon(Icons.cloud_upload, color: AppColors.primary),
-              ),
-              title: const Text('สำรองข้อมูล (Backup Data)'),
-              subtitle: const Text('ส่งออกข้อมูลรถและประวัติทั้งหมดเป็นไฟล์ JSON'),
+              leading: Icon(Icons.cloud_upload,
+                  color: Theme.of(context).colorScheme.secondary),
+              title: const Text('สำรองข้อมูล'),
+              subtitle: const Text('คัดลอกข้อมูลรถและประวัติทั้งหมดเป็น JSON'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showBackupDialog(context, appState),
             ),
           ),
           const SizedBox(height: 8),
-
           Card(
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE8F5E9),
-                child: Icon(Icons.cloud_download, color: Colors.green),
-              ),
-              title: const Text('นำเข้าข้อมูล (Restore Data)'),
-              subtitle: const Text('เรียกคืนข้อมูลรถและประวัติจากไฟล์ JSON สำรอง'),
+              leading: Icon(Icons.cloud_download,
+                  color: Theme.of(context).colorScheme.secondary),
+              title: const Text('กู้คืนข้อมูล'),
+              subtitle: const Text('วางข้อมูล JSON ที่สำรองไว้'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showRestoreDialog(context, appState),
             ),
           ),
           const SizedBox(height: 8),
-
           Card(
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFFFF3E0),
-                child: Icon(Icons.table_chart, color: Colors.orange),
-              ),
-              title: const Text('ส่งออกไฟล์ CSV (Excel / Sheet)'),
-              subtitle: const Text('คัดลอกประวัติการซ่อมและน้ำมันในรูปแบบ CSV สำหรับเปิดใน Excel'),
+              leading: Icon(Icons.table_chart,
+                  color: Theme.of(context).colorScheme.secondary),
+              title: const Text('ส่งออก CSV'),
+              subtitle:
+                  const Text('คัดลอกประวัติซ่อมและเติมน้ำมันไปใช้ใน Excel'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showExportCsvDialog(context, appState),
             ),
           ),
-
           const SizedBox(height: 24),
           const Text('เกี่ยวกับแอปพลิเคชัน',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary)),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 12),
-
           Card(
             child: Column(
               children: [
                 const ListTile(
-                  leading: Icon(Icons.directions_car, color: AppColors.primary),
+                  leading: Icon(Icons.directions_car),
                   title: Text('Rakrot (รักรถ)'),
-                  subtitle: Text('เวอร์ชัน 1.3.0'),
+                  subtitle: Text('เวอร์ชัน 1.4.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.info_outline, color: Colors.grey),
+                  leading: const Icon(Icons.info_outline),
                   title: const Text('แอปบันทึกการซ่อมบำรุงและดูแลรถยนต์'),
-                  subtitle: Text('ข้อมูลในระบบทั้งหมด: ${appState.cars.length} คัน • '
-                      '${appState.services.length} ซ่อม • '
-                      '${appState.fuelLogs.length} เติมน้ำมัน'),
+                  subtitle:
+                      Text('ข้อมูลในระบบทั้งหมด: ${appState.cars.length} คัน • '
+                          '${appState.services.length} ซ่อม • '
+                          '${appState.fuelLogs.length} เติมน้ำมัน'),
                 ),
               ],
             ),

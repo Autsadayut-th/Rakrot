@@ -1,7 +1,8 @@
+import '../../widgets/shared/car_filter.dart';
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../../core/constants/app_colors.dart';
 import '../../widgets/shared/empty_state_widget.dart';
 import '../../widgets/shared/confirm_delete_dialog.dart';
 import '../../providers/app_state.dart';
@@ -23,96 +24,43 @@ class _RemindersScreenState extends State<RemindersScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final cars = appState.cars;
+
     final filtered = appState.getFilteredReminders();
-    final reminders = filtered.where((r)=>r['document']==null).toList();
-    final count = filtered.length-reminders.length;
+    final reminders = filtered.where((r) => r['document'] == null).toList();
+    final count = filtered.length - reminders.length;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        flexibleSpace: AppTheme.header,
         title: const Text(
           'รายการแจ้งเตือน',
           style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
-        backgroundColor: AppColors.primary,
         elevation: 0,
       ),
       body: Column(
         children: [
-          // 🚘 Header เลือกคัดกรองตามรถ
-          if (cars.isNotEmpty) Builder(builder: (context) {
-            final uniquePlates = <String>{};
-            final dropdownItems = <DropdownMenuItem<String?>>[
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Row(
-                  children: [
-                    Icon(Icons.directions_car, size: 18, color: AppColors.primary),
-                    SizedBox(width: 8),
-                    Text('แสดงข้อมูลรถทั้งหมด'),
-                  ],
-                ),
-              ),
-            ];
-
-            for (var car in cars) {
-              final plate = (car['plate'] as String?)?.trim() ?? '';
-              if (plate.isNotEmpty && uniquePlates.add(plate)) {
-                final name = car['name'] ?? '';
-                dropdownItems.add(
-                  DropdownMenuItem<String?>(
-                    value: plate,
-                    child: Text('$name ($plate)'),
-                  ),
-                );
-              }
-            }
-
-            final String? safeValue = (appState.selectedCarFilter != null && uniquePlates.contains(appState.selectedCarFilter))
-                ? appState.selectedCarFilter
-                : null;
-
-            return Container(
-              color: AppColors.primary,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String?>(
-                    value: safeValue,
-                    isExpanded: true,
-                    hint: const Row(
-                      children: [
-                        Icon(Icons.directions_car, size: 18, color: AppColors.primary),
-                        SizedBox(width: 8),
-                        Text('แสดงข้อมูลรถทั้งหมด'),
-                      ],
-                    ),
-                    items: dropdownItems,
-                    onChanged: (val) {
-                      appState.setSelectedCarFilter(val);
-                    },
-                  ),
-                ),
-              ),
-            );
-          }),
-
+          const CarFilter(),
           Card(
-            margin: const EdgeInsets.fromLTRB(16,12,16,0),
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: ListTile(
-              leading: const Icon(Icons.folder_outlined),
+              leading: Container(
+                  decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .secondary
+                          .withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(13)),
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(Icons.folder_copy_rounded,
+                      color: Theme.of(context).colorScheme.secondary)),
               title: Text('เอกสารรถ • $count รายการ'),
               subtitle: const Text('ภาษีรถ  •  พ.ร.บ.  •  ประกันรถยนต์'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context,MaterialPageRoute(
-                builder: (_) => const DocumentsScreen())),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const DocumentsScreen())),
             ),
           ),
           Expanded(
@@ -121,27 +69,32 @@ class _RemindersScreenState extends State<RemindersScreen> {
               child: reminders.isEmpty
                   ? _buildEmptyState()
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                       itemCount: reminders.length,
                       itemBuilder: (context, index) {
                         final reminder = reminders[index];
-                        return _buildReminderCard(context, reminder, index, appState);
+                        return _buildReminderCard(
+                            context, reminder, index, appState);
                       },
                     ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add_alert, color: Colors.white),
-        label: const Text('เพิ่มเตือน', style: TextStyle(color: Colors.white)),
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (_) => AddReminderDialog(initialCarPlate: appState.selectedCarFilter),
-          );
-        },
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+        child: FilledButton.icon(
+          icon: const Icon(Icons.add_alert, color: Colors.white),
+          label:
+              const Text('เพิ่มเตือน', style: TextStyle(color: Colors.white)),
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (_) => AddReminderDialog(
+                  initialCarPlate: appState.selectedCarFilter),
+            );
+          },
+        ),
       ),
     );
   }
@@ -156,14 +109,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
     );
   }
 
-  Widget _buildReminderCard(BuildContext context, Map<String, dynamic> item, int index, AppState appState) {
+  Widget _buildReminderCard(BuildContext context, Map<String, dynamic> item,
+      int index, AppState appState) {
     final bool isDateType = item['type'] == 'date';
     final String title = item['title'] ?? 'แจ้งเตือน';
     final String carPlate = item['carPlate'] ?? '';
 
     final IconData icon = isDateType ? Icons.event_available : Icons.speed;
-    final Color iconBgColor = isDateType ? Colors.blue[50]! : Colors.orange[50]!;
-    final Color iconColor = isDateType ? Colors.blue[700]! : Colors.orange[800]!;
+
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDateType
+        ? Theme.of(context).colorScheme.primary
+        : (dark ? Colors.orange.shade200 : Colors.orange.shade900);
+    final iconBgColor = iconColor.withValues(alpha: 0.12);
 
     String subtitleText = '';
     String statusText = '';
@@ -179,7 +137,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           final now = DateTime.now();
           if (date.isBefore(now)) {
             statusText = 'เลยกำหนด';
-            statusColor = Colors.red;
+            statusColor = Theme.of(context).colorScheme.error;
           } else {
             final diff = date.difference(now);
             if (diff.inDays > 0) {
@@ -187,7 +145,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
             } else {
               statusText = 'เร็วๆ นี้';
             }
-            statusColor = Colors.green;
+            statusColor = Theme.of(context).colorScheme.secondary;
           }
         } catch (_) {
           subtitleText = 'วันที่ไม่ระบุ';
@@ -195,9 +153,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
       }
     } else {
       final mileage = item['dueMileage'] ?? '0';
-      subtitleText = 'ครบกำหนดที่ ${_numberFormat.format(int.tryParse(mileage.toString()) ?? 0)} กม.';
+      subtitleText =
+          'ครบกำหนดที่ ${_numberFormat.format(int.tryParse(mileage.toString()) ?? 0)} กม.';
       statusText = 'ตามระยะทาง';
-      statusColor = Colors.orange;
+      statusColor = iconColor;
     }
 
     return Dismissible(
@@ -214,7 +173,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
         child: const Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Text('ลบ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            Text('ลบ',
+                style: TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold)),
             SizedBox(width: 8),
             Icon(Icons.delete_outline, color: Colors.white),
           ],
@@ -233,14 +194,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
         await appState.deleteReminder(index, id: item['id']);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ลบการแจ้งเตือนแล้ว'), duration: Duration(seconds: 2)),
+            const SnackBar(
+                content: Text('ลบการแจ้งเตือนแล้ว'),
+                duration: Duration(seconds: 2)),
           );
         }
       },
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -259,33 +220,46 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         if (carPlate.isNotEmpty) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
-                              color: Colors.grey[200],
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(carPlate, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                            child: Text(carPlate,
+                                style: const TextStyle(
+                                    fontSize: 10, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    Wrap(
                       children: [
-                        Icon(Icons.access_time, size: 14, color: Colors.grey[500]),
+                        Icon(Icons.access_time,
+                            size: 14,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                         const SizedBox(width: 4),
                         Text(
                           subtitleText,
-                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                          style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 13),
                         ),
                       ],
                     ),

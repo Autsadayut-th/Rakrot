@@ -61,10 +61,10 @@ class _AddCarDialogState extends State<AddCarDialog> {
     final theme = Theme.of(context); // เข้าถึง Theme เพื่อใช้สีและสไตล์
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: Text(
         isEditing ? 'แก้ไขข้อมูลรถ' : 'เพิ่มรถใหม่', // ปรับข้อความให้ชัดเจนขึ้น
-        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         textAlign: TextAlign.center,
       ),
       content: SingleChildScrollView(
@@ -166,7 +166,6 @@ class _AddCarDialogState extends State<AddCarDialog> {
                 decoration: InputDecoration(
                   labelText: 'ชื่อรถ',
                   hintText: 'เช่น Honda Civic',
-                  border: const OutlineInputBorder(), // เพิ่มขอบ
                   prefixIcon: const Icon(Icons.directions_car), // เพิ่มไอคอน
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -181,7 +180,6 @@ class _AddCarDialogState extends State<AddCarDialog> {
                 decoration: InputDecoration(
                   labelText: 'เลขทะเบียน',
                   hintText: 'เช่น กข 1234',
-                  border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.credit_card),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -196,7 +194,6 @@ class _AddCarDialogState extends State<AddCarDialog> {
                 decoration: InputDecoration(
                   labelText: 'ปีรถ',
                   hintText: 'เช่น 2020',
-                  border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.calendar_today),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),

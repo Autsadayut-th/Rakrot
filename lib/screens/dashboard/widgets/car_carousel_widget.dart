@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../../providers/app_state.dart';
 import '../../garage/widgets/car_detail_screen.dart';
 
@@ -14,8 +15,19 @@ class CarCarouselWidget extends StatefulWidget {
 }
 
 class _CarCarouselWidgetState extends State<CarCarouselWidget> {
-  final PageController _pageController = PageController(viewportFraction: 0.88);
-  int _currentPage = 0;
+  late final PageController _pageController;
+  late int _currentPage;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    final selected =
+        state.cars.indexWhere((c) => c['plate'] == state.selectedCarFilter);
+    _currentPage = selected < 0 ? 0 : selected;
+    _pageController =
+        PageController(initialPage: _currentPage, viewportFraction: 0.94);
+  }
 
   @override
   void dispose() {
@@ -35,7 +47,9 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
     return Column(
       children: [
         SizedBox(
-          height: 190,
+          height: 196 +
+              (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 40) *
+                  6,
           child: PageView.builder(
             controller: _pageController,
             itemCount: cars.length,
@@ -52,6 +66,7 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
               final String? imagePath = car['imagePath'];
 
               final totalCost = appState.getTotalCost(carIdentifier: plate);
+              final km = appState.getLatestCarMileage(plate);
               final isSelected = _currentPage == index;
 
               bool hasImage = false;
@@ -68,14 +83,16 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                   borderRadius: BorderRadius.circular(20),
                   gradient: LinearGradient(
                     colors: isSelected
-                        ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
+                        ? [AppTheme.navy, AppTheme.ocean]
                         : [const Color(0xFF334155), const Color(0xFF1E293B)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: isSelected ? AppColors.primary.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.1),
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.3)
+                          : Colors.black.withValues(alpha: 0.1),
                       blurRadius: isSelected ? 12 : 6,
                       offset: const Offset(0, 4),
                     ),
@@ -89,80 +106,72 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => CarDetailScreen(car: car, carIndex: index),
+                          builder: (_) =>
+                              CarDetailScreen(car: car, carIndex: index),
                         ),
                       );
                     },
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 14),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Car Image Avatar with Hero animation
-                          Hero(
-                            tag: 'car_image_$index',
-                            child: Container(
-                              width: 100,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                          Row(children: [
+                            Hero(
+                              tag: 'car_image_$index',
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: SizedBox.square(
+                                  dimension: 56,
+                                  child: hasImage
+                                      ? Image.file(File(imagePath!),
+                                          fit: BoxFit.cover)
+                                      : const ColoredBox(
+                                          color: Colors.white12,
+                                          child: Icon(
+                                              Icons.directions_car_rounded,
+                                              color: Colors.white,
+                                              size: 34)),
+                                ),
                               ),
-                              child: hasImage
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(16),
-                                      child: Image.file(File(imagePath!), fit: BoxFit.cover),
-                                    )
-                                  : const Icon(Icons.directions_car_filled, size: 50, color: Colors.white),
                             ),
-                          ),
-                          const SizedBox(width: 16),
-
-                          // Car Info
-                          Expanded(
-                            child: Column(
+                            const SizedBox(width: 14),
+                            Expanded(
+                                child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    '$plate • ปี $year',
-                                    style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'ค่าใช้จ่ายสะสม',
-                                  style: TextStyle(color: Colors.white60, fontSize: 11),
-                                ),
-                                Text(
-                                  '฿${currencyFormat.format(totalCost)}',
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFD54F),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
+                                Text(name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold)),
+                                Text('$plate  •  ปี $year',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 13)),
                               ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, color: Colors.white60),
+                            )),
+                            const Icon(Icons.chevron_right_rounded,
+                                color: Colors.white70),
+                          ]),
+                          const Divider(color: Colors.white24, height: 1),
+                          Row(children: [
+                            _reading(
+                                'เลขไมล์ล่าสุด',
+                                km == null
+                                    ? 'ยังไม่ระบุ'
+                                    : '${NumberFormat('#,##0', 'th').format(km)} กม.',
+                                Colors.white),
+                            const SizedBox(width: 12),
+                            _reading(
+                                'ค่าใช้จ่ายสะสม',
+                                '฿${currencyFormat.format(totalCost)}',
+                                const Color(0xFF87F3DB)),
+                          ]),
                         ],
                       ),
                     ),
@@ -175,8 +184,8 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
 
         // Indicator Dots
         if (cars.length > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
             children: List.generate(
               cars.length,
               (i) => AnimatedContainer(
@@ -185,7 +194,9 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                 width: _currentPage == i ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: _currentPage == i ? AppColors.primary : Colors.grey[400],
+                  color: _currentPage == i
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Colors.grey[400],
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -193,5 +204,24 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
           ),
       ],
     );
+  }
+
+  Widget _reading(String label, String value, Color color) {
+    return Expanded(
+        child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style: TextStyle(
+                    color: color,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    fontFeatures: const [FontFeature.tabularFigures()]))),
+      ],
+    ));
   }
 }
