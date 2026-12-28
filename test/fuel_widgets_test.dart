@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -252,6 +253,121 @@ void main() {
       expect(find.text('0.080 ลิตร/กม.'), findsOneWidget);
       expect(find.textContaining('+400 กม.'), findsOneWidget);
       expect(find.textContaining('0.080 ลิตร/กม. • 12.5 กม./ลิตร'), findsOneWidget);
+    });
+
+    testWidgets('late priceFetcher completion does not overwrite user-edited pump liters', (
+      WidgetTester tester,
+    ) async {
+      final priceCompleter = Completer<Map<String, double>>();
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Civic', 'plate': 'กข 1234', 'year': '2024'},
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: MaterialApp(
+            home: Scaffold(
+              body: AddFuelDialog(
+                initialCarPlate: 'กข 1234',
+                priceFetcher: () => priceCompleter.future,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byKey(const Key('fuel_amount_input')), '1000');
+      await tester.enterText(find.byKey(const Key('fuel_liters_input')), '32.00');
+      await tester.pump();
+
+      // API ตอบกลับช้ากว่าที่ผู้ใช้พิมพ์ลิตรจริงตามหน้าตู้ปั๊ม
+      priceCompleter.complete({'ดีเซล ซูเปอร์พาวเวอร์': 40.00});
+      await tester.pumpAndSettle();
+
+      final litersField = tester.widget<TextFormField>(
+        find.byKey(const Key('fuel_liters_input')),
+      );
+      expect(litersField.controller!.text, '32.00');
+    });
+
+    testWidgets('normalizes stale initialCarPlate to valid dropdown car before saving', (
+      WidgetTester tester,
+    ) async {
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Civic', 'plate': 'กข 1234', 'year': '2024'},
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: MaterialApp(
+            home: Scaffold(
+              body: AddFuelDialog(
+                initialCarPlate: 'ทะเบียนเก่า 999',
+                priceFetcher: () async => {'ดีเซล ซูเปอร์พาวเวอร์': 32.00},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('fuel_amount_input')), '640');
+      await tester.pump();
+      await tester.tap(find.text('บันทึก'));
+      await tester.pumpAndSettle();
+
+      expect(appState.fakeFuelLogs, hasLength(1));
+      expect(appState.fakeFuelLogs.first['carPlate'], 'กข 1234');
+    });
+
+    testWidgets('FuelLogScreen renders long fuel type and 6-digit odometer on 320px screen without overflow', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Civic', 'plate': '1กข 9999', 'year': '2024'},
+        ],
+        fuelLogs: [
+          {
+            'id': 2,
+            'carPlate': '1กข 9999',
+            'fuelType': 'แก๊สโซฮอล์ 95 (ซูเปอร์พาวเวอร์)',
+            'mileage': 150400,
+            'liters': 46.2,
+            'totalAmount': 1850.0,
+            'date': '2026-12-20T10:00:00',
+          },
+          {
+            'id': 1,
+            'carPlate': '1กข 9999',
+            'fuelType': 'แก๊สโซฮอล์ 95 (ซูเปอร์พาวเวอร์)',
+            'mileage': 149150,
+            'liters': 45.0,
+            'totalAmount': 1800.0,
+            'date': '2026-12-10T10:00:00',
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: const MaterialApp(home: FuelLogScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('+1,250 กม.'), findsOneWidget);
     });
   });
 }

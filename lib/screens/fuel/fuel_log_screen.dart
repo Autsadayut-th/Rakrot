@@ -49,7 +49,12 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                   children: [
                     Icon(Icons.directions_car, size: 18, color: AppColors.primary),
                     SizedBox(width: 8),
-                    Text('แสดงข้อมูลรถทั้งหมด'),
+                    Flexible(
+                      child: Text(
+                        'แสดงข้อมูลรถทั้งหมด',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -89,7 +94,12 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                       children: [
                         Icon(Icons.directions_car, size: 18, color: AppColors.primary),
                         SizedBox(width: 8),
-                        Text('แสดงข้อมูลรถทั้งหมด'),
+                        Flexible(
+                          child: Text(
+                            'แสดงข้อมูลรถทั้งหมด',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                     items: dropdownItems,
@@ -211,55 +221,80 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.orange[100],
-                          borderRadius: BorderRadius.circular(8),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.orange[100],
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.local_gas_station, color: Colors.orange[800], size: 20),
                         ),
-                        child: Icon(Icons.local_gas_station, color: Colors.orange[800], size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(fuelType, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              if (carPlate.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey[200],
-                                    borderRadius: BorderRadius.circular(4),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    fuelType,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                   ),
-                                  child: Text(carPlate, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                                ),
-                              ],
+                                  if (carPlate.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey[200],
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        carPlate,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                DateFormat('d MMM yyyy • HH:mm', 'th').format(dateObj),
+                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                              ),
                             ],
                           ),
-                          Text(
-                            DateFormat('d MMM yyyy • HH:mm', 'th').format(dateObj),
-                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '฿${_currencyFormat.format(totalAmount)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.primary),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : AppColors.primary,
+                    ),
                   ),
                 ],
               ),
               const Divider(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 24,
+                runSpacing: 10,
                 children: [
                   _buildInfoColumn('ปริมาณ', '${_numberFormat.format(liters)} ลิตร'),
                   _buildInfoColumn('ราคา/ลิตร', '฿${_numberFormat.format(pricePerLiter)}'),

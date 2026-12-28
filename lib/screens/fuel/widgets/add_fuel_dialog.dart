@@ -126,6 +126,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
 
   void _onLitersChanged(String val) {
     setState(() {
+      _userEditedPrice = true;
       final liters = double.tryParse(val.trim()) ?? 0.0;
       _calculatedLiters = liters;
       if (liters > 0 && totalAmountInput > 0) {
@@ -141,8 +142,21 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     final theme = Theme.of(context);
     final cars = appState.cars;
 
-    if (_selectedCarPlate == null && cars.isNotEmpty) {
-      _selectedCarPlate = cars.first['plate'];
+    final validPlates = <String>[];
+    final seenPlates = <String>{};
+    for (final car in cars) {
+      final plate = (car['plate'] as String?)?.trim() ?? '';
+      if (plate.isNotEmpty && seenPlates.add(plate)) {
+        validPlates.add(plate);
+      }
+    }
+
+    if (validPlates.isNotEmpty) {
+      if (_selectedCarPlate == null || !seenPlates.contains(_selectedCarPlate)) {
+        _selectedCarPlate = validPlates.first;
+      }
+    } else {
+      _selectedCarPlate = null;
     }
 
     final latestKnownMileage = appState.getLatestCarMileage(_selectedCarPlate);
