@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rakrot/core/theme/app_theme.dart';
 import 'package:rakrot/providers/app_state.dart';
 import 'package:rakrot/screens/dashboard/dashboard_screen.dart';
+import 'package:rakrot/screens/statistics/statistics_screen.dart';
 import 'package:rakrot/screens/garage/garage_screen.dart';
 import 'package:rakrot/screens/garage/widgets/car_detail_screen.dart';
 import 'package:rakrot/screens/garage/widgets/add_car_dialog.dart';
@@ -73,6 +74,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('th'));
   final pages = <Widget>[
     const DashboardScreen(),
+    const StatisticsScreen(),
     const GarageScreen(),
     const CarDetailScreen(car: _Preview.car, carIndex: 0),
     const ServiceLogScreen(),

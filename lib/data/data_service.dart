@@ -18,6 +18,7 @@ class DataService {
   late Box<Map> servicesBox;
   late Box<Map> fuelLogsBox;
   late Box<Map> remindersBox;
+  late Box<Map> budgetsBox;
 
   bool _isInitialized = false;
   Future<void>? _initFuture;
@@ -40,6 +41,7 @@ class DataService {
       servicesBox = await Hive.openBox<Map>(servicesBoxName);
       fuelLogsBox = await Hive.openBox<Map>(fuelLogsBoxName);
       remindersBox = await Hive.openBox<Map>(remindersBoxName);
+      budgetsBox = await Hive.openBox<Map>('monthlyBudgets');
 
       _isInitialized = true;
       if (kDebugMode) {
@@ -174,6 +176,7 @@ class DataService {
       servicesBox.clear(),
       fuelLogsBox.clear(),
       remindersBox.clear(),
+      budgetsBox.clear(),
     ]);
   }
 

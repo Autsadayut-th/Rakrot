@@ -1,3 +1,4 @@
+import '../statistics/statistics_screen.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -261,6 +262,26 @@ class DashboardHomeScreen extends StatelessWidget {
                           ]),
                       const SizedBox(height: 16),
                     ],
+                    Card(
+                        child: ListTile(
+                      leading: Icon(Icons.bar_chart_rounded,
+                          color: Theme.of(context).colorScheme.secondary),
+                      title: const Text('สถิติ'),
+                      subtitle: const Text('รายเดือน • รายปี • งบประมาณ'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        final original = appState.selectedCarFilter;
+                        await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const StatisticsScreen()));
+                        if (context.mounted &&
+                            original != appState.selectedCarFilter) {
+                          appState.setSelectedCarFilter(original);
+                        }
+                      },
+                    )),
+                    const SizedBox(height: 12),
                     // 📊 Analytics Chart Widget
                     const AnalyticsWidget(),
                     if (fuelLogs.isNotEmpty) ...[

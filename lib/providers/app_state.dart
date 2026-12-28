@@ -1,3 +1,4 @@
+import '../services/expense_stats.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -138,6 +139,58 @@ class AppState with ChangeNotifier {
     );
   }
 
+  // Each month maps the empty key (all cars) and individual plates to independent limits.
+  final _budgets = <String, Map<String, ExpenseBudget>>{};
+  String _monthKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}';
+
+  ExpenseBudget? budgetFor(DateTime date) =>
+      _budgets[_monthKey(date)]?[selectedCarFilter ?? ''];
+
+  Map<String, Map<String, ExpenseBudget>> _parseBudgets(Map data) => {
+        for (final entry in data.entries)
+          entry.key as String: {
+            for (final item in (entry.value as Map).entries)
+              item.key as String: ExpenseBudget.parse(item.value as Map)
+          }
+      };
+
+  Future<void> _writeMonth(
+      String month, Map<String, ExpenseBudget> values) async {
+    if (values.isEmpty) {
+      await _dataService.budgetsBox.delete(month);
+      _budgets.remove(month);
+    } else {
+      await _dataService.budgetsBox
+          .put(month, values.map((k, v) => MapEntry(k, v.toJson())));
+      _budgets[month] = values;
+    }
+  }
+
+  Future<void> setBudget(DateTime date, ExpenseBudget? budget) async {
+    final month = _monthKey(date);
+    final key = selectedCarFilter ?? '';
+    final values = <String, ExpenseBudget>{...?_budgets[month]};
+    if (budget == null) {
+      values.remove(key);
+    } else {
+      values[key] = budget;
+    }
+    await _writeMonth(month, values);
+    notifyListeners();
+  }
+
+  Future<void> _moveBudgets(String? oldPlate, String? newPlate) async {
+    if (oldPlate == null || oldPlate.isEmpty) return;
+    for (final month in _budgets.keys.toList()) {
+      final values = {..._budgets[month]!};
+      final old = values.remove(oldPlate);
+      if (old == null) continue;
+      if (newPlate != null && newPlate.isNotEmpty) values[newPlate] = old;
+      await _writeMonth(month, values);
+    }
+  }
+
   /// คำนวณค่าใช้จ่ายรวมรายเดือนย้อนหลัง [months] เดือน (เรียงจากเก่าไปใหม่)
   List<Map<String, dynamic>> getMonthlyExpenses({
     int months = 6,
@@ -246,6 +299,7 @@ class AppState with ChangeNotifier {
           print('Error loading dark mode preference: $e');
         }
       }
+      _budgets.addAll(_parseBudgets(_dataService.budgetsBox.toMap()));
       _initialized = true;
     }
   }
@@ -305,6 +359,7 @@ class AppState with ChangeNotifier {
     final oldPlate = _cars[index]['plate'];
     await _dataService.updateCar(index, car);
     if (oldPlate != car['plate']) {
+      await _moveBudgets(oldPlate, car['plate']);
       for (final doc in documents.where((row) => row['carPlate'] == oldPlate)) {
         await _saveDocumentRow(
             {...doc, 'carPlate': car['plate'], 'carIdentifier': car['plate']});
@@ -316,8 +371,10 @@ class AppState with ChangeNotifier {
   }
 
   Future<void> deleteCar(int index, {String? plate}) async {
+    final removedPlate = plate ?? _cars[index]['plate'];
     final deletedReminderIds =
         await _dataService.deleteCar(index, plate: plate);
+    await _moveBudgets(removedPlate, null);
     for (final reminderId in deletedReminderIds) {
       try {
         await NotificationService().cancel(reminderId);
@@ -439,12 +496,13 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.4.0',
+      'version': '1.5.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,
       'fuelLogs': _fuelLogs,
       'reminders': _reminders,
+      'monthlyBudgets': _budgets,
     };
     return const JsonEncoder.withIndent('  ').convert(data);
   }
@@ -458,7 +516,12 @@ class AppState with ChangeNotifier {
       if (data['app'] != 'Rakrot') return false;
 
       await _ensureInitialized();
+      final restored = _parseBudgets(data['monthlyBudgets'] ?? {});
       await _dataService.clearAllData();
+      _budgets.clear();
+      for (final entry in restored.entries) {
+        await _writeMonth(entry.key, entry.value);
+      }
 
       // เพิ่มรถ
       if (data['cars'] is List) {
