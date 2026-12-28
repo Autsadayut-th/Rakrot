@@ -363,7 +363,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.0.0',
+      'version': '1.1.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,

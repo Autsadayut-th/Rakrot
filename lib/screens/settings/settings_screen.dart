@@ -249,7 +249,7 @@ class SettingsScreen extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.directions_car, color: AppColors.primary),
                   title: Text('Rakrot (รักรถ)'),
-                  subtitle: Text('เวอร์ชัน 1.0.0'),
+                  subtitle: Text('เวอร์ชัน 1.1.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(
