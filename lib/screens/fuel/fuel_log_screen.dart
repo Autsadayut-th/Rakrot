@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/constants/app_colors.dart';
 import '../../widgets/shared/empty_state_widget.dart';
 import '../../widgets/shared/confirm_delete_dialog.dart';
+import '../../widgets/shared/fuel_consumption_card.dart';
 import '../../providers/app_state.dart';
 import 'widgets/add_fuel_dialog.dart';
 
@@ -17,6 +18,7 @@ class FuelLogScreen extends StatefulWidget {
 class _FuelLogScreenState extends State<FuelLogScreen> {
   final _currencyFormat = NumberFormat("#,##0.00", "th");
   final _numberFormat = NumberFormat("#,##0.##", "th");
+  final _intFormat = NumberFormat("#,##0", "th");
 
   @override
   Widget build(BuildContext context) {
@@ -107,10 +109,17 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                   ? _buildEmptyState()
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                      itemCount: fuelLogs.length,
+                      itemCount: fuelLogs.length + 1,
                       itemBuilder: (context, index) {
-                        final log = fuelLogs[index];
-                        return _buildFuelCard(context, log, index, appState);
+                        if (index == 0) {
+                          return const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: FuelConsumptionCard(),
+                          );
+                        }
+                        final logIndex = index - 1;
+                        final log = fuelLogs[logIndex];
+                        return _buildFuelCard(context, log, logIndex, appState);
                       },
                     ),
             ),
@@ -155,6 +164,8 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
     final String fuelType = log['fuelType'] ?? 'น้ำมัน';
     final String carPlate = log['carPlate'] ?? '';
     final double pricePerLiter = liters > 0 ? totalAmount / liters : 0;
+    final int? mileage = int.tryParse(log['mileage']?.toString() ?? '');
+    final economy = appState.getFuelEconomyForLog(log);
 
     return Dismissible(
       key: Key(log['id']?.toString() ?? index.toString()),
@@ -252,36 +263,53 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                 children: [
                   _buildInfoColumn('ปริมาณ', '${_numberFormat.format(liters)} ลิตร'),
                   _buildInfoColumn('ราคา/ลิตร', '฿${_numberFormat.format(pricePerLiter)}'),
+                  if (mileage != null && mileage > 0)
+                    _buildInfoColumn(
+                      'เลขไมล์',
+                      economy != null
+                          ? '${_intFormat.format(mileage)} กม. (+${_intFormat.format(economy['distanceKm']!)} กม.)'
+                          : '${_intFormat.format(mileage)} กม.',
+                    ),
                 ],
               ),
-              Builder(builder: (context) {
-                final economy = appState.getFuelEconomyForLog(log);
-                if (economy == null) return const SizedBox();
+              if (economy != null)
+                Builder(builder: (context) {
+                  final lPerKm = economy['litersPerKm']!.toStringAsFixed(3);
+                  final kmL = economy['kmPerLiter']!.toStringAsFixed(1);
+                  final cKm = economy['costPerKm']!.toStringAsFixed(2);
+                  final isDark = Theme.of(context).brightness == Brightness.dark;
 
-                final kmL = economy['kmPerLiter']!.toStringAsFixed(1);
-                final cKm = economy['costPerKm']!.toStringAsFixed(2);
-
-                return Container(
-                  margin: const EdgeInsets.only(top: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.eco, size: 14, color: Colors.green),
-                      const SizedBox(width: 6),
-                      Text(
-                        'อัตราประหยัด: $kmL กม./ลิตร ($cKm บาท/กม.)',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                  return Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: isDark ? 0.2 : 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.eco,
+                          size: 14,
+                          color: isDark ? Colors.greenAccent[200] : Colors.green[700],
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '$lPerKm ลิตร/กม. • $kmL กม./ลิตร • $cKm บาท/กม.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.greenAccent[200] : Colors.green[800],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
             ],
           ),
         ),

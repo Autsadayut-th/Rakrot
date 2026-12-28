@@ -3,8 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:rakrot/providers/app_state.dart';
+import 'package:rakrot/screens/dashboard/dashboard_screen.dart';
+import 'package:rakrot/screens/fuel/fuel_log_screen.dart';
 import 'package:rakrot/screens/fuel/widgets/add_fuel_dialog.dart';
 import 'package:rakrot/services/oil_price_service.dart';
+import 'package:rakrot/widgets/shared/fuel_consumption_card.dart';
 
 class FakeAppState extends AppState {
   final List<Map<String, dynamic>> fakeCars;
@@ -163,6 +166,92 @@ void main() {
 
       expect(find.text('เลขไมล์น้อยกว่าครั้งล่าสุด (50,000 กม.)'), findsOneWidget);
       expect(appState.fakeFuelLogs, hasLength(1)); // ยังไม่เพิ่มรายการผิดเข้าไป
+    });
+  });
+
+  group('FuelConsumptionCard & Screens', () {
+    testWidgets('shows helpful guidance when only 1 fuel log exists', (
+      WidgetTester tester,
+    ) async {
+      final appState = FakeAppState(
+        fuelLogs: [
+          {
+            'id': 1,
+            'carPlate': 'กข 1234',
+            'mileage': 10000,
+            'liters': 30.0,
+            'totalAmount': 960.0,
+            'date': '2026-12-10T10:00:00',
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: const MaterialApp(
+            home: Scaffold(body: FuelConsumptionCard()),
+          ),
+        ),
+      );
+
+      expect(
+        find.text('บันทึกเติมน้ำมันพร้อมเลขไมล์ในครั้งถัดไป เพื่อคำนวณ ลิตร/กม. อัตโนมัติ'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('displays L/km summary on DashboardScreen and per-log details on FuelLogScreen', (
+      WidgetTester tester,
+    ) async {
+      final appState = FakeAppState(
+        cars: [
+          {'id': '1', 'name': 'Honda Civic', 'plate': 'กข 1234', 'year': '2024'},
+        ],
+        fuelLogs: [
+          {
+            'id': 2,
+            'carPlate': 'กข 1234',
+            'fuelType': 'แก๊สโซฮอล์ 95',
+            'mileage': 10400,
+            'liters': 32.0,
+            'totalAmount': 1100.0,
+            'date': '2026-12-20T10:00:00',
+          },
+          {
+            'id': 1,
+            'carPlate': 'กข 1234',
+            'fuelType': 'แก๊สโซฮอล์ 95',
+            'mileage': 10000,
+            'liters': 30.0,
+            'totalAmount': 960.0,
+            'date': '2026-12-10T10:00:00',
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: const MaterialApp(home: DashboardScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('0.080 ลิตร/กม.'), findsOneWidget);
+      expect(find.text('(8.0 ลิตร / 100 กม.)'), findsOneWidget);
+      expect(find.text('12.5 กม./ลิตร'), findsOneWidget);
+      expect(find.text('ต้นทุน 2.75 บาท/กม.'), findsOneWidget);
+      expect(find.text('ระยะทางที่วัดได้: 400 กม. • น้ำมันที่ใช้ไป: 32.0 ลิตร'), findsOneWidget);
+
+      // สลับไปแท็บ น้ำมัน (FuelLogScreen)
+      await tester.tap(find.text('น้ำมัน'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FuelLogScreen), findsOneWidget);
+      expect(find.text('0.080 ลิตร/กม.'), findsOneWidget);
+      expect(find.textContaining('+400 กม.'), findsOneWidget);
+      expect(find.textContaining('0.080 ลิตร/กม. • 12.5 กม./ลิตร'), findsOneWidget);
     });
   });
 }

@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import '../service/widgets/add_service_dialog.dart';
 import '../reminders/widgets/add_reminder_dialog.dart';
 import '../settings/settings_screen.dart';
+import '../../widgets/shared/fuel_consumption_card.dart';
 import 'widgets/analytics_widget.dart';
 import 'widgets/car_carousel_widget.dart';
 
@@ -170,6 +171,10 @@ class DashboardHomeScreen extends StatelessWidget {
                   children: [
                     // 📊 Analytics Chart Widget
                     const AnalyticsWidget(),
+                    if (fuelLogs.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const FuelConsumptionCard(),
+                    ],
                     const SizedBox(height: 16),
                     // 2. Quick Actions (Menu)
                     Text('เมนูลัด',
