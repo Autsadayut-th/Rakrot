@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/data_service.dart';
+import '../services/fuel_calculator.dart';
 import '../services/notification_service.dart';
 
 /// AppState - จัดการสถานะทั้งแอป (Global State Provider)
@@ -104,38 +105,29 @@ class AppState with ChangeNotifier {
     });
   }
 
-  /// คำนวณอัตราสิ้นเปลืองน้ำมัน (กม./ลิตร และ บาท/กม.)
+  /// คำนวณอัตราสิ้นเปลืองน้ำมันรายบิล (ลิตร/กม., ลิตร/100 กม., กม./ลิตร และ บาท/กม.)
   Map<String, double>? getFuelEconomyForLog(Map<String, dynamic> currentLog) {
-    final plate = currentLog['carPlate'];
-    final currentMileage = double.tryParse(currentLog['mileage']?.toString() ?? '0') ?? 0.0;
-    final liters = double.tryParse(currentLog['liters']?.toString() ?? '0') ?? 0.0;
-    final totalAmount = double.tryParse(currentLog['totalAmount']?.toString() ?? '0') ?? 0.0;
+    return FuelCalculator.forLog(currentLog, fuelLogs);
+  }
 
-    if (currentMileage <= 0 || liters <= 0) return null;
+  /// สรุปอัตราการใช้น้ำมันสะสมตามรถที่เลือก (หรือรวมทุกคันแบบแยกคำนวณรายคัน)
+  FuelConsumptionSummary getFuelConsumptionSummary({String? carIdentifier}) {
+    final target = carIdentifier ?? selectedCarFilter;
+    return FuelCalculator.summarize(fuelLogs, carIdentifier: target);
+  }
 
-    final carLogs = _fuelLogs.where((l) => plate == null || l['carPlate'] == plate).toList();
-    carLogs.sort((a, b) {
-      final mA = double.tryParse(a['mileage']?.toString() ?? '0') ?? 0.0;
-      final mB = double.tryParse(b['mileage']?.toString() ?? '0') ?? 0.0;
-      return mB.compareTo(mA);
-    });
+  /// ดึงเลขไมล์เติมน้ำมันล่าสุดของรถคันที่ระบุ
+  int? getLatestFuelMileage(String? carIdentifier) {
+    return FuelCalculator.latestFuelMileage(fuelLogs, carIdentifier);
+  }
 
-    final currentIndex = carLogs.indexWhere((l) => l['id'] == currentLog['id']);
-    if (currentIndex == -1 || currentIndex >= carLogs.length - 1) return null;
-
-    final prevLog = carLogs[currentIndex + 1];
-    final prevMileage = double.tryParse(prevLog['mileage']?.toString() ?? '0') ?? 0.0;
-
-    final distance = currentMileage - prevMileage;
-    if (distance <= 0) return null;
-
-    final kmPerLiter = distance / liters;
-    final costPerKm = totalAmount / distance;
-
-    return {
-      'kmPerLiter': kmPerLiter,
-      'costPerKm': costPerKm,
-    };
+  /// ดึงเลขไมล์สูงสุดล่าสุดของรถคันที่ระบุ (เทียบทั้งประวัติน้ำมันและซ่อมบำรุง)
+  int? getLatestCarMileage(String? carIdentifier) {
+    return FuelCalculator.latestKnownMileage(
+      fuelLogs: fuelLogs,
+      services: services,
+      carIdentifier: carIdentifier,
+    );
   }
 
   /// คำนวณค่าใช้จ่ายรวมรายเดือนย้อนหลัง [months] เดือน (เรียงจากเก่าไปใหม่)
