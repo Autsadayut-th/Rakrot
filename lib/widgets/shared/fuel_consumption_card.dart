@@ -71,6 +71,8 @@ class FuelConsumptionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            if (summary.estimated)
+              const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('รวมค่าประมาณจากบิลเก่าที่ไม่ระบุการเติม', style: TextStyle(fontSize:12))),
             if (summary.hasMeasuredData) ...[
               Row(
                 children: [
@@ -187,7 +189,7 @@ class FuelConsumptionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'บันทึกเติมน้ำมันพร้อมเลขไมล์ในครั้งถัดไป เพื่อคำนวณ ลิตร/กม. อัตโนมัติ',
+                      'เติมเต็มถังพร้อมเลขไมล์ 2 ครั้งเพื่อวัดอัตราสิ้นเปลือง รวมบิลที่เติมระหว่างรอบ',
                       style: TextStyle(
                         fontSize: 12,
                         color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.8),

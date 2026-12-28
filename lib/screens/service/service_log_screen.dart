@@ -232,7 +232,7 @@ class _ServiceLogScreenState extends State<ServiceLogScreen> {
         );
       },
       onDismissed: (_) async {
-        await appState.deleteService(index, id: service['id']);
+        await appState.deleteService(service);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ลบรายการเรียบร้อย'), duration: Duration(seconds: 2)),
@@ -251,13 +251,13 @@ class _ServiceLogScreenState extends State<ServiceLogScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.blue[50],
-                      borderRadius: BorderRadius.circular(12),
+                  IconButton(
+                    tooltip: 'แก้ไขรายการซ่อมบำรุง',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => AddServiceDialog(original: service),
                     ),
-                    child: Icon(Icons.handyman_outlined, color: Colors.blue[800], size: 24),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -269,7 +269,7 @@ class _ServiceLogScreenState extends State<ServiceLogScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         const SizedBox(height: 4),
-                        Row(
+                        Wrap(
                           children: [
                             Text(_dateFormat.format(dateObj), style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                             if (carPlate.isNotEmpty) ...[

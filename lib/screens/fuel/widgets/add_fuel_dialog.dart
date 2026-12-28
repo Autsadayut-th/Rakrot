@@ -7,12 +7,13 @@ import '../../../../services/fallback_oil_prices.dart';
 import '../../../../services/oil_price_service.dart';
 
 class AddFuelDialog extends StatefulWidget {
+  final Map<String, dynamic>? original;
   final String? initialCarPlate;
   final Future<Map<String, double>> Function()? priceFetcher;
 
   const AddFuelDialog({
     super.key,
-    this.initialCarPlate,
+    this.original, this.initialCarPlate,
     this.priceFetcher,
   });
 
@@ -21,6 +22,8 @@ class AddFuelDialog extends StatefulWidget {
 }
 
 class _AddFuelDialogState extends State<AddFuelDialog> {
+  bool? _fullTank = false;
+  bool _saving = false;
   final _formKey = GlobalKey<FormState>();
   final _intFormat = NumberFormat('#,##0', 'th');
 
@@ -51,6 +54,21 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
   @override
   void initState() {
     super.initState();
+    final row = widget.original;
+    if (row != null) {
+      _fullTank = row['fullTank'];
+      _selectedCarPlate = row['carPlate'] ?? row['carIdentifier'];
+      _mileageController.text = row['mileage']?.toString() ?? '';
+      selectedFuel = row['fuelType'] ?? oilTypes.first;
+      totalAmountInput = double.tryParse('${row['totalAmount']}') ?? 0;
+      _calculatedLiters = double.tryParse('${row['liters']}') ?? 0;
+      pricePerLiter = double.tryParse('${row['pricePerLiter']}') ??
+          (_calculatedLiters > 0 ? totalAmountInput / _calculatedLiters : 0);
+      _totalAmountController.text = totalAmountInput.toString();
+      _litersController.text = _calculatedLiters.toString();
+      _priceController.text = pricePerLiter.toStringAsFixed(2);
+      return;
+    }
     selectedFuel = oilTypes.first;
     pricePerLiter = _defaultPriceFor(selectedFuel!);
     _priceController.text = pricePerLiter.toStringAsFixed(2);
@@ -103,6 +121,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     setState(() {
       _userEditedPrice = false;
       selectedFuel = value;
+      if (widget.original != null) return;
       pricePerLiter = _defaultPriceFor(value);
       _priceController.text = pricePerLiter.toStringAsFixed(2);
       _recalculateLitersFromAmountAndPrice();
@@ -151,11 +170,11 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
       }
     }
 
-    if (validPlates.isNotEmpty) {
+    if (widget.original == null && validPlates.isNotEmpty) {
       if (_selectedCarPlate == null || !seenPlates.contains(_selectedCarPlate)) {
         _selectedCarPlate = validPlates.first;
       }
-    } else {
+    } else if (widget.original == null) {
       _selectedCarPlate = null;
     }
 
@@ -165,7 +184,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
       title: Text(
-        'บันทึกการเติมน้ำมัน',
+        widget.original == null ? 'บันทึกการเติมน้ำมัน' : 'แก้ไขรายการเติมน้ำมัน',
         style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         textAlign: TextAlign.center,
       ),
@@ -196,6 +215,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
 
                 if (dropdownItems.isEmpty) return const SizedBox();
 
+                if (widget.original != null && !uniquePlates.contains(_selectedCarPlate)) {
+                  return Text('รถเดิม: ${_selectedCarPlate ?? "ไม่ระบุ"}');
+                }
                 final String safeValue = (uniquePlates.contains(_selectedCarPlate))
                     ? _selectedCarPlate!
                     : uniquePlates.first;
@@ -203,6 +225,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 return Column(
                   children: [
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
@@ -224,8 +247,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
 
               // Dropdown ชนิดน้ำมัน
               DropdownButtonFormField<String>(
-                initialValue: oilTypes.contains(selectedFuel) ? selectedFuel : oilTypes.first,
-                items: oilTypes
+                      isExpanded: true,
+                initialValue: selectedFuel,
+                items: {...oilTypes, if (selectedFuel != null) selectedFuel!}
                     .map((type) => DropdownMenuItem(
                           value: type,
                           child: Text(type),
@@ -316,6 +340,17 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
               ),
               const SizedBox(height: 16),
 
+              SwitchListTile(
+                key: const Key('full_tank'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('เติมเต็มถัง'),
+                subtitle: Text(_fullTank == null ? 'บิลเก่าไม่ระบุ • เปิดหากเติมเต็มถัง' :
+                  _fullTank! ? 'ใช้เลขไมล์ครั้งนี้วัดระยะระหว่างถัง' : 'รวมลิตรเมื่อเติมเต็มถังครั้งถัดไป',
+                  style: const TextStyle(fontSize:12)),
+                value: _fullTank == true,
+                onChanged: (value) => setState(() => _fullTank = value),
+              ),
+              const SizedBox(height: 8),
               // เลขไมล์ปัจจุบัน
               TextFormField(
                 key: const Key('fuel_mileage_input'),
@@ -323,7 +358,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: 'เลขไมล์ปัจจุบัน (เพื่อคำนวณ ลิตร/กม.)',
-                  hintText: latestKnownMileage != null
+                  hintText: widget.original == null && latestKnownMileage != null
                       ? 'มากกว่า ${_intFormat.format(latestKnownMileage)}'
                       : 'เช่น 120500',
                   helperText: latestKnownMileage != null
@@ -337,10 +372,23 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 ),
                 validator: (val) {
                   final trimmed = val?.trim() ?? '';
-                  if (trimmed.isEmpty) return null;
+                  if (trimmed.isEmpty) return _fullTank == true ? 'กรอกเลขไมล์เมื่อเติมเต็มถัง' : null;
                   final m = int.tryParse(trimmed);
                   if (m == null || m <= 0) {
                     return 'กรุณากรอกเลขไมล์ที่ถูกต้อง';
+                  }
+                  final original = widget.original;
+                  if (original != null) {
+                    final date = DateTime.parse(original['date']);
+                    for (final other in appState.fuelLogs) {
+                      if ((other['carPlate'] ?? other['carIdentifier']) != _selectedCarPlate) continue;
+                      final time = DateTime.tryParse('${other['date']}');
+                      final km = int.tryParse('${other['mileage']}');
+                      if (time == null || km == null || km <= 0) continue;
+                      if (time.isBefore(date) && m < km) return 'ต้องไม่น้อยกว่า $km กม.';
+                      if (time.isAfter(date) && m > km) return 'ต้องไม่เกิน $km กม.';
+                    }
+                    return null;
                   }
                   if (latestFuelMileage != null && m < latestFuelMileage) {
                     return 'เลขไมล์น้อยกว่าครั้งล่าสุด (${_intFormat.format(latestFuelMileage)} กม.)';
@@ -359,7 +407,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
           child: const Text('ยกเลิก'),
         ),
         FilledButton(
-          onPressed: () async {
+          onPressed: _saving ? null : () async {
             if (_formKey.currentState!.validate()) {
               if (_calculatedLiters <= 0 || pricePerLiter <= 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -370,17 +418,35 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
 
               final mileage = int.tryParse(_mileageController.text.trim());
 
-              await appState.addFuelLog({
-                'id': Random().nextInt(2147483647),
+              final log = <String, dynamic>{
+                if (widget.original == null) 'id': Random().nextInt(2147483647),
                 'carPlate': _selectedCarPlate,
                 'carIdentifier': _selectedCarPlate,
                 'fuelType': selectedFuel,
+                if (_fullTank != null) 'fullTank': _fullTank,
                 'liters': _calculatedLiters,
                 'totalAmount': totalAmountInput,
                 'pricePerLiter': pricePerLiter,
                 'mileage': mileage,
-                'date': DateTime.now().toIso8601String(),
-              });
+                if (widget.original == null) 'date': DateTime.now().toIso8601String(),
+              };
+              final original = widget.original;
+              setState(() => _saving = true);
+              try {
+                if (original == null) {
+                  await appState.addFuelLog(log);
+                } else {
+                  await appState.editRecord(original, log, fuel: true);
+                }
+              } catch (_) {
+                if (!context.mounted) return;
+                setState(() => _saving = false);
+                await showDialog<void>(
+                  context: context,
+                  builder: (_) => const AlertDialog(title: Text('บันทึกไม่สำเร็จ'), content: Text('กรุณาปิดแล้วเปิดรายการใหม่อีกครั้ง')),
+                );
+                return;
+              }
 
               if (context.mounted) {
                 Navigator.pop(context);
@@ -390,7 +456,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
               }
             }
           },
-          child: const Text('บันทึก'),
+          child: Text(widget.original == null ? 'บันทึก' : 'บันทึกการแก้ไข'),
         ),
       ],
     );

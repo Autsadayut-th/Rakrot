@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../services/fuel_calculator.dart';
 import '../../../../providers/app_state.dart';
 
 class AnalyticsWidget extends StatefulWidget {
@@ -13,7 +14,7 @@ class AnalyticsWidget extends StatefulWidget {
 }
 
 class _AnalyticsWidgetState extends State<AnalyticsWidget> {
-  int _selectedTab = 0; // 0 = สัดส่วน, 1 = แนวโน้มรายเดือน
+  int _selectedTab = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -39,71 +40,44 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header & Tab Selector
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.analytics_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'วิเคราะห์ค่าใช้จ่าย',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.grey[800] : Colors.grey[200],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => setState(() => _selectedTab = 0),
+            Text(
+                _selectedTab == 2
+                    ? 'อัตราสิ้นเปลืองรายเดือน'
+                    : 'วิเคราะห์ค่าใช้จ่าย',
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 8),
+            Material(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+              child: Row(children: [
+                for (final tab in ['สัดส่วน', 'แนวโน้ม', 'กม./ลิตร'].indexed)
+                  Expanded(
+                      child: InkWell(
+                    onTap: () => setState(() => _selectedTab = tab.$1),
+                    child: Semantics(
+                        selected: _selectedTab == tab.$1,
+                        button: true,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          alignment: Alignment.center,
+                          constraints: const BoxConstraints(minHeight: 44),
                           decoration: BoxDecoration(
-                            color: _selectedTab == 0 ? Theme.of(context).colorScheme.primary : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'สัดส่วน',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _selectedTab == 0 ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color,
-                            ),
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => setState(() => _selectedTab = 1),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _selectedTab == 1 ? Theme.of(context).colorScheme.primary : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'แนวโน้ม',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _selectedTab == 1 ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                              color: _selectedTab == tab.$1
+                                  ? AppColors.primary
+                                  : null,
+                              borderRadius: BorderRadius.circular(10)),
+                          child: Text(tab.$2,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: _selectedTab == tab.$1
+                                      ? Colors.white
+                                      : null)),
+                        )),
+                  )),
+              ]),
             ),
             const SizedBox(height: 16),
-
             if (_selectedTab == 0) ...[
               // Pie Chart View
               Row(
@@ -164,6 +138,8 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                   ),
                 ],
               ),
+            ] else if (_selectedTab == 2) ...[
+              _FuelTrend(logs: appState.getFilteredFuelLogs()),
             ] else ...[
               // Monthly Trend View (คำนวณจากข้อมูลจริง 6 เดือนล่าสุด)
               Builder(builder: (context) {
@@ -190,9 +166,11 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((spot) {
                               final idx = spot.x.toInt();
-                              final monthLabel = (idx >= 0 && idx < monthlyData.length)
-                                  ? monthFormat.format(monthlyData[idx]['month'] as DateTime)
-                                  : '';
+                              final monthLabel =
+                                  (idx >= 0 && idx < monthlyData.length)
+                                      ? monthFormat.format(
+                                          monthlyData[idx]['month'] as DateTime)
+                                      : '';
                               return LineTooltipItem(
                                 '$monthLabel\n฿${currencyFormat.format(spot.y)}',
                                 const TextStyle(
@@ -206,9 +184,12 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                         ),
                       ),
                       titlesData: FlTitlesData(
-                        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        leftTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
@@ -216,15 +197,19 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
                             interval: 1,
                             getTitlesWidget: (value, meta) {
                               final idx = value.toInt();
-                              if (value != idx.toDouble() || idx < 0 || idx >= monthlyData.length) {
+                              if (value != idx.toDouble() ||
+                                  idx < 0 ||
+                                  idx >= monthlyData.length) {
                                 return const SizedBox.shrink();
                               }
-                              final label = monthFormat.format(monthlyData[idx]['month'] as DateTime);
+                              final label = monthFormat.format(
+                                  monthlyData[idx]['month'] as DateTime);
                               return Padding(
                                 padding: const EdgeInsets.only(top: 6),
                                 child: Text(
                                   label,
-                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                  style: const TextStyle(
+                                      fontSize: 10, color: Colors.grey),
                                 ),
                               );
                             },
@@ -258,7 +243,8 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
     );
   }
 
-  Widget _buildLegendRow({required Color color, required String title, required String valueStr}) {
+  Widget _buildLegendRow(
+      {required Color color, required String title, required String valueStr}) {
     return Row(
       children: [
         Container(
@@ -271,12 +257,110 @@ class _AnalyticsWidgetState extends State<AnalyticsWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.7))),
-              Text(valueStr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+              Text(title,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.color
+                          ?.withValues(alpha: 0.7))),
+              Text(valueStr,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
       ],
     );
+  }
+}
+
+class _FuelTrend extends StatelessWidget {
+  final List<Map<String, dynamic>> logs;
+  const _FuelTrend({required this.logs});
+
+  @override
+  Widget build(BuildContext context) {
+    final months = FuelCalculator.monthly(logs);
+    final points = <FlSpot>[];
+    double peak = 0;
+    for (final (i, month) in months.indexed) {
+      final rate = month.kmPerLiter;
+      if (rate != null && rate > peak) peak = rate;
+      points.add(rate == null ? FlSpot.nullSpot : FlSpot(i.toDouble(), rate));
+    }
+    if (peak == 0) {
+      return const Text(
+          'ยังไม่มีรอบใน 6 เดือนนี้ เปิด “เติมเต็มถัง” และกรอกเลขไมล์ 2 ครั้งสำหรับรถคันเดียวกัน');
+    }
+    final color = Theme.of(context).brightness == Brightness.dark
+        ? Colors.tealAccent
+        : Colors.teal.shade800;
+    final fmt = DateFormat('MMM', 'th');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('6 เดือนล่าสุด • กม./ลิตร ยิ่งสูงยิ่งประหยัด',
+          style: TextStyle(
+              color: color, fontWeight: FontWeight.bold, fontSize: 13)),
+      const SizedBox(height: 12),
+      LayoutBuilder(
+          builder: (context, constraints) => Padding(
+              padding:
+                  EdgeInsets.symmetric(horizontal: constraints.maxWidth / 12),
+              child: SizedBox(
+                  height: 110,
+                  child: LineChart(
+                      LineChartData(
+                        minX: 0,
+                        maxX: 5,
+                        minY: 0,
+                        maxY: peak * 1.15,
+                        titlesData: const FlTitlesData(show: false),
+                        borderData: FlBorderData(show: false),
+                        gridData: FlGridData(
+                            drawVerticalLine: false,
+                            horizontalInterval: peak / 3),
+                        lineTouchData: LineTouchData(
+                            touchTooltipData: LineTouchTooltipData(
+                                fitInsideHorizontally: true,
+                                getTooltipItems: (spots) => spots
+                                    .map((s) => LineTooltipItem(
+                                        '${DateFormat('MMM yy', 'th').format(months[s.x.toInt()].month)}  ${s.y.toStringAsFixed(2)} กม./ลิตร',
+                                        const TextStyle(
+                                            color: Colors.white, fontSize: 12)))
+                                    .toList())),
+                        lineBarsData: [
+                          LineChartBarData(
+                              spots: points,
+                              color: color,
+                              barWidth: 3,
+                              dotData: FlDotData(
+                                  getDotPainter: (_, percent, bar, index) =>
+                                      FlDotCirclePainter(
+                                          radius: 4,
+                                          color: color,
+                                          strokeWidth: 1.5,
+                                          strokeColor: Theme.of(context)
+                                              .colorScheme
+                                              .surface)))
+                        ],
+                      ),
+                      duration: Duration.zero)))),
+      Row(children: [
+        for (final m in months)
+          Expanded(
+              child: Column(children: [
+            FittedBox(
+                child: Text(m.kmPerLiter?.toStringAsFixed(1) ?? '–',
+                    style:
+                        TextStyle(color: color, fontWeight: FontWeight.bold))),
+            Text(fmt.format(m.month), style: const TextStyle(fontSize: 11)),
+          ]))
+      ]),
+      const SizedBox(height: 10),
+      Text(
+          'นับตามเดือนที่ปิดรอบ • – ยังไม่มีข้อมูล${months.any((m) => m.estimated) ? "\nรวมค่าประมาณจากบิลเก่า" : ""}',
+          style: Theme.of(context).textTheme.bodySmall),
+    ]);
   }
 }

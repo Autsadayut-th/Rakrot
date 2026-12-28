@@ -7,14 +7,16 @@ import '../../../providers/app_state.dart';
 import 'package:image_picker/image_picker.dart';
 
 class AddServiceDialog extends StatefulWidget {
+  final Map<String, dynamic>? original;
   final String? initialCarPlate;
-  const AddServiceDialog({super.key, this.initialCarPlate});
+  const AddServiceDialog({super.key, this.original, this.initialCarPlate});
 
   @override
   State<AddServiceDialog> createState() => _AddServiceDialogState();
 }
 
 class _AddServiceDialogState extends State<AddServiceDialog> {
+  bool _saving = false;
   final _formKey = GlobalKey<FormState>();
   final _typeController = TextEditingController();
   final _mileageController = TextEditingController();
@@ -30,6 +32,19 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
   @override
   void initState() {
     super.initState();
+    final row = widget.original;
+    if (row != null) {
+      _selectedCarPlate = row['carPlate'] ?? row['carIdentifier'];
+      _mileageController.text = row['mileage']?.toString() ?? '';
+      _selectedDate = DateTime.parse(row['date']);
+      _dateController.text = DateFormat('dd/MM/yyyy').format(_selectedDate!);
+      _typeController.text = row['serviceType'] ?? '';
+      _costController.text = row['cost'].toString();
+      _noteController.text = row['note'] ?? '';
+      _receiptPath = row['receiptPath'];
+      _autoScheduleNextService = false;
+      return;
+    }
     _selectedDate = DateTime.now();
     _dateController.text = DateFormat('dd/MM/yyyy').format(_selectedDate!);
     _selectedCarPlate = widget.initialCarPlate;
@@ -60,14 +75,14 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
     final cars = appState.cars;
 
     // ตั้งค่าเริ่มต้นของรถถ้านังไม่ได้เลือก
-    if (_selectedCarPlate == null && cars.isNotEmpty) {
+    if (widget.original == null && _selectedCarPlate == null && cars.isNotEmpty) {
       _selectedCarPlate = cars.first['plate'];
     }
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
       title: Text(
-        'บันทึกการซ่อมบำรุง',
+        widget.original == null ? 'บันทึกการซ่อมบำรุง' : 'แก้ไขรายการซ่อมบำรุง',
         style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         textAlign: TextAlign.center,
       ),
@@ -98,6 +113,9 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
 
                 if (dropdownItems.isEmpty) return const SizedBox();
 
+                if (widget.original != null && !uniquePlates.contains(_selectedCarPlate)) {
+                  return Text('รถเดิม: ${_selectedCarPlate ?? "ไม่ระบุ"}');
+                }
                 final String safeValue = (uniquePlates.contains(_selectedCarPlate))
                     ? _selectedCarPlate!
                     : uniquePlates.first;
@@ -105,6 +123,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 return Column(
                   children: [
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: safeValue,
                       decoration: const InputDecoration(
                         labelText: 'เลือกรถ',
@@ -237,7 +256,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
               ),const SizedBox(height: 12),
 
               // 🤖 สวิตช์ตั้งเตือนรอบถัดไปให้อัตโนมัติ
-              SwitchListTile(
+              if (widget.original == null) SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('ตั้งเตือนรอบถัดไปให้อัตโนมัติ',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
@@ -256,13 +275,13 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
           child: const Text('ยกเลิก'),
         ),
         FilledButton(
-          onPressed: () async {
+          onPressed: _saving ? null : () async {
             if (_formKey.currentState!.validate()) {
               final mileage = int.parse(_mileageController.text.trim());
               final serviceType = _typeController.text.trim();
 
-              final service = {
-                'id': Random().nextInt(2147483647),
+              final service = <String, dynamic>{
+                if (widget.original == null) 'id': Random().nextInt(2147483647),
                 'carPlate': _selectedCarPlate,
                 'carIdentifier': _selectedCarPlate,
                 'serviceType': serviceType,
@@ -274,7 +293,23 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
               };
 
               final appState = context.read<AppState>();
-              await appState.addService(service);
+              final original = widget.original;
+              setState(() => _saving = true);
+              try {
+                if (original == null) {
+                  await appState.addService(service);
+                } else {
+                  await appState.editRecord(original, service, fuel: false);
+                }
+              } catch (_) {
+                if (!context.mounted) return;
+                setState(() => _saving = false);
+                await showDialog<void>(
+                  context: context,
+                  builder: (_) => const AlertDialog(title: Text('บันทึกไม่สำเร็จ'), content: Text('กรุณาปิดแล้วเปิดรายการใหม่อีกครั้ง')),
+                );
+                return;
+              }
 
               // 🤖 ถ้าเปิดสวิตช์ ให้สร้าง Reminder รอบถัดไปให้อัตโนมัติ (+10,000 กม.)
               if (_autoScheduleNextService) {
@@ -303,7 +338,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
               }
             }
           },
-          child: const Text('บันทึก'),
+          child: Text(widget.original == null ? 'บันทึก' : 'บันทึกการแก้ไข'),
         ),
       ],
     );

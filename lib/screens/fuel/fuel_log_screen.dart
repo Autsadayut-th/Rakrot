@@ -204,7 +204,7 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
         );
       },
       onDismissed: (_) async {
-        await appState.deleteFuelLog(index, id: log['id']);
+        await appState.deleteFuelLog(log);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ลบรายการเรียบร้อย'), duration: Duration(seconds: 2)),
@@ -227,13 +227,13 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.orange[100],
-                            borderRadius: BorderRadius.circular(8),
+                        IconButton(
+                          tooltip: 'แก้ไขรายการเติมน้ำมัน',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => showDialog(
+                            context: context,
+                            builder: (_) => AddFuelDialog(original: log),
                           ),
-                          child: Icon(Icons.local_gas_station, color: Colors.orange[800], size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -296,6 +296,8 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                 spacing: 24,
                 runSpacing: 10,
                 children: [
+                  _buildInfoColumn('การเติม', log['fullTank'] == null ? 'ไม่ระบุ' :
+                      log['fullTank'] == true ? 'เต็มถัง' : 'บางส่วน'),
                   _buildInfoColumn('ปริมาณ', '${_numberFormat.format(liters)} ลิตร'),
                   _buildInfoColumn('ราคา/ลิตร', '฿${_numberFormat.format(pricePerLiter)}'),
                   if (mileage != null && mileage > 0)

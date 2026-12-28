@@ -311,24 +311,41 @@ class AppState with ChangeNotifier {
   }
 
   // ==================== บริการ ====================
-  Future<void> addService(Map<String, dynamic> service) async {
-    await _dataService.saveService(service);
+  void _logActivity(String action, String category) {
+    if (kDebugMode) {
+      debugPrint('[Rakrot] ${DateTime.now().toIso8601String()} $actionรายการ$category');
+    }
+  }
+
+  Future<void> editRecord(Map<String, dynamic> original,
+      Map<String, dynamic> changes, {required bool fuel}) async {
+    await _dataService.updateRecord(original, changes, fuel: fuel);
+    _logActivity('แก้ไข', fuel ? 'เติมน้ำมัน' : 'ซ่อมบำรุง');
     await loadAllData();
   }
 
-  Future<void> deleteService(int index, {dynamic id}) async {
-    await _dataService.deleteService(index, id: id);
+  Future<void> addService(Map<String, dynamic> service) async {
+    await _dataService.saveService(service);
+    _logActivity('เพิ่ม', 'ซ่อมบำรุง');
+    await loadAllData();
+  }
+
+  Future<void> deleteService(Map<String, dynamic> original) async {
+    await _dataService.deleteRecord(original, fuel: false);
+    _logActivity('ลบ', 'ซ่อมบำรุง');
     await loadAllData();
   }
 
   // ==================== น้ำมัน ====================
   Future<void> addFuelLog(Map<String, dynamic> fuelLog) async {
     await _dataService.saveFuelLog(fuelLog);
+    _logActivity('เพิ่ม', 'เติมน้ำมัน');
     await loadAllData();
   }
 
-  Future<void> deleteFuelLog(int index, {dynamic id}) async {
-    await _dataService.deleteFuelLog(index, id: id);
+  Future<void> deleteFuelLog(Map<String, dynamic> original) async {
+    await _dataService.deleteRecord(original, fuel: true);
+    _logActivity('ลบ', 'เติมน้ำมัน');
     await loadAllData();
   }
 
@@ -363,7 +380,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.1.0',
+      'version': '1.2.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,

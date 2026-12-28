@@ -111,6 +111,13 @@ void main() {
 
       // ผู้ใช้แก้จำนวนลิตรตามหน้าตู้ปั๊มจริงเป็น 32.00 ลิตร และกรอกเลขไมล์ 10400
       await tester.enterText(find.byKey(const Key('fuel_liters_input')), '32.00');
+      await tester.ensureVisible(find.byKey(const Key('full_tank')));
+      await tester.tap(find.byKey(const Key('full_tank')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('บันทึก'));
+      await tester.pumpAndSettle();
+      expect(find.text('กรอกเลขไมล์เมื่อเติมเต็มถัง'), findsOneWidget);
+      expect(appState.fakeFuelLogs, isEmpty);
       await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '10400');
       await tester.pump();
 
@@ -121,6 +128,7 @@ void main() {
       expect(appState.fakeFuelLogs.first['liters'], closeTo(32.0, 0.001));
       expect(appState.fakeFuelLogs.first['totalAmount'], closeTo(1000.0, 0.001));
       expect(appState.fakeFuelLogs.first['mileage'], 10400);
+      expect(appState.fakeFuelLogs.first['fullTank'], isTrue);
     });
 
     testWidgets('shows latest car mileage helper and blocks backwards odometer entry', (
@@ -197,7 +205,7 @@ void main() {
       );
 
       expect(
-        find.text('บันทึกเติมน้ำมันพร้อมเลขไมล์ในครั้งถัดไป เพื่อคำนวณ ลิตร/กม. อัตโนมัติ'),
+        find.text('เติมเต็มถังพร้อมเลขไมล์ 2 ครั้งเพื่อวัดอัตราสิ้นเปลือง รวมบิลที่เติมระหว่างรอบ'),
         findsOneWidget,
       );
     });

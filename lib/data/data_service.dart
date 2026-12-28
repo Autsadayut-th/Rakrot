@@ -177,46 +177,34 @@ class DataService {
     ]);
   }
 
+  // Display order can differ from Hive order. Reject stale or ambiguous rows.
+  Future<void> deleteRecord(Map<String, dynamic> original, {required bool fuel}) async {
+    _ensureInitialized();
+    final box = fuel ? fuelLogsBox : servicesBox;
+    await box.delete(_recordKey(box, original));
+  }
+
+  dynamic _recordKey(Box<Map> box, Map<String, dynamic> original) =>
+      box.keys.singleWhere((key) => mapEquals(box.get(key), original));
+
+  Future<void> updateRecord(Map<String, dynamic> original,
+      Map<String, dynamic> changes, {required bool fuel}) async {
+    _ensureInitialized();
+    final box = fuel ? fuelLogsBox : servicesBox;
+    final key = _recordKey(box, original);
+    await box.put(key, {...original, ...changes, if (original.containsKey('id')) 'id': original['id']});
+  }
+
   // ---------------- Services ----------------
   Future<void> saveService(Map<String, dynamic> service) async {
     _ensureInitialized();
     await servicesBox.add(service);
   }
 
-  Future<void> updateService(int index, Map<String, dynamic> service) async {
-    _ensureInitialized();
-    final key = servicesBox.keyAt(index);
-    await servicesBox.put(key, service);
-  }
-
-  Future<void> deleteService(int index, {dynamic id}) async {
-    _ensureInitialized();
-    final key = servicesBox.keys.firstWhere(
-      (k) => id != null && servicesBox.get(k)?['id'] == id,
-      orElse: () => index < servicesBox.length ? servicesBox.keyAt(index) : null,
-    );
-    if (key != null) await servicesBox.delete(key);
-  }
-
   // ---------------- Fuel Logs ----------------
   Future<void> saveFuelLog(Map<String, dynamic> fuelLog) async {
     _ensureInitialized();
     await fuelLogsBox.add(fuelLog);
-  }
-
-  Future<void> updateFuelLog(int index, Map<String, dynamic> fuelLog) async {
-    _ensureInitialized();
-    final key = fuelLogsBox.keyAt(index);
-    await fuelLogsBox.put(key, fuelLog);
-  }
-
-  Future<void> deleteFuelLog(int index, {dynamic id}) async {
-    _ensureInitialized();
-    final key = fuelLogsBox.keys.firstWhere(
-      (k) => id != null && fuelLogsBox.get(k)?['id'] == id,
-      orElse: () => index < fuelLogsBox.length ? fuelLogsBox.keyAt(index) : null,
-    );
-    if (key != null) await fuelLogsBox.delete(key);
   }
 
   // ---------------- Reminders ----------------
