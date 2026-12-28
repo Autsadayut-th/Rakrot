@@ -72,7 +72,9 @@ class _AppLaunchWrapperState extends State<AppLaunchWrapper> {
 
   Future<void> _waitForSplashAndData(AppState appState) async {
     final splashDelay = Future.delayed(const Duration(seconds: 2));
-    final dataLoad = appState.loadAllData();
+    final dataLoad = appState.loadAllData().then((_) async {
+      await appState.syncDocuments();
+    });
     await Future.wait([splashDelay, dataLoad]);
   }
 

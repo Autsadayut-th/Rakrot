@@ -7,6 +7,7 @@ import '../../widgets/shared/confirm_delete_dialog.dart';
 import '../../providers/app_state.dart';
 import '../../services/notification_service.dart';
 import 'widgets/add_reminder_dialog.dart';
+import 'documents_screen.dart';
 
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key});
@@ -23,7 +24,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final cars = appState.cars;
-    final reminders = appState.getFilteredReminders();
+    final filtered = appState.getFilteredReminders();
+    final reminders = filtered.where((r)=>r['document']==null).toList();
+    final count = filtered.length-reminders.length;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -101,6 +104,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
             );
           }),
 
+          Card(
+            margin: const EdgeInsets.fromLTRB(16,12,16,0),
+            child: ListTile(
+              leading: const Icon(Icons.folder_outlined),
+              title: Text('เอกสารรถ • $count รายการ'),
+              subtitle: const Text('ภาษีรถ  •  พ.ร.บ.  •  ประกันรถยนต์'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,MaterialPageRoute(
+                builder: (_) => const DocumentsScreen())),
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => appState.loadAllData(),
@@ -137,7 +151,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       icon: Icons.notifications_none_rounded,
       iconColor: Color(0xFFFFCC80),
       iconBackgroundColor: Color(0xFFFFF3E0),
-      title: 'ไม่มีรายการแจ้งเตือน',
+      title: 'ยังไม่มีการเตือนทั่วไป',
       subtitle: 'เพิ่มการแจ้งเตือนเพื่อไม่พลาดการซ่อมบำรุง',
     );
   }

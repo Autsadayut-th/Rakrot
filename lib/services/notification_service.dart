@@ -1,3 +1,4 @@
+import 'vehicle_documents.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -11,7 +12,8 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
 
   static const String _channelId = 'rakrot_channel_id';
   static const String _channelName = 'แจ้งเตือนรถ';
@@ -23,7 +25,8 @@ class NotificationService {
     // 2. Setup Notifications Settings
     // **** แก้ไขตรงนี้: ใช้ชื่อไอคอนที่คุณวางไว้ในโฟลเดอร์ drawable ****
     const AndroidInitializationSettings androidInit =
-    AndroidInitializationSettings('@drawable/notification_icon'); // <-- แก้ไขแล้ว
+        AndroidInitializationSettings(
+            '@drawable/notification_icon'); // <-- แก้ไขแล้ว
 
     const DarwinInitializationSettings iosInit = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -61,14 +64,19 @@ class NotificationService {
 
   Future<bool> requestAllPermissions() async {
     if (Platform.isIOS) {
-      final iosImpl = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-      return await iosImpl?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
+      final iosImpl = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      return await iosImpl?.requestPermissions(
+              alert: true, badge: true, sound: true) ??
+          false;
     }
 
     if (Platform.isAndroid) {
-      final androidImpl = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
 
-      final bool? notifGranted = await androidImpl?.requestNotificationsPermission();
+      final bool? notifGranted =
+          await androidImpl?.requestNotificationsPermission();
 
       bool exactGranted = false;
       exactGranted = await androidImpl?.requestExactAlarmsPermission() ?? false;
@@ -84,6 +92,60 @@ class NotificationService {
     }
 
     return false;
+  }
+
+  Future<bool> requestDocumentPermission() async {
+    if (Platform.isAndroid) {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.requestNotificationsPermission() ?? false;
+    }
+    if (Platform.isIOS) return requestAllPermissions();
+    return false;
+  }
+
+  Future<void> scheduleDocumentAlert(DocumentAlert alert) async {
+    await _plugin.zonedSchedule(alert.id, alert.title, alert.body,
+        tz.TZDateTime.from(alert.when, tz.local), _notificationDetails(),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'document:${alert.when.millisecondsSinceEpoch}');
+  }
+
+  Future<bool> syncDocuments(List<Map<String, dynamic>> rows) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return true;
+    try {
+      final now = DateTime.now();
+      final alerts = {
+        for (final row in rows)
+          for (final alert in DocumentPlan.alerts(row, now)) alert.id: alert
+      };
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final item in pending) {
+        if (item.payload?.startsWith('document:') != true) continue;
+        final expected = alerts[item.id];
+        if (expected != null &&
+            item.payload ==
+                'document:${expected.when.millisecondsSinceEpoch}' &&
+            item.title == expected.title &&
+            item.body == expected.body) {
+          alerts.remove(item.id);
+        } else {
+          await _plugin.cancel(item.id);
+        }
+      }
+      for (final alert in alerts.values) {
+        await scheduleDocumentAlert(alert);
+      }
+      if (kDebugMode) {
+        debugPrint('[Rakrot] Document alerts scheduled: ${alerts.length}');
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('Document scheduling failed: $e');
+      return false;
+    }
   }
 
   Future<void> showNotification({
@@ -124,7 +186,8 @@ class NotificationService {
       scheduledDate,
       _notificationDetails(),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.dateAndTime,
       payload: payload,
     );
@@ -152,4 +215,3 @@ class NotificationService {
   Future<void> cancel(int id) => _plugin.cancel(id);
   Future<void> cancelAll() => _plugin.cancelAll();
 }
-    

@@ -104,7 +104,10 @@ class DashboardHomeScreen extends StatelessWidget {
     // ดึงข้อมูลล่าสุด
     final latestService = services.isNotEmpty ? services.first : null;
     final latestFuelLog = fuelLogs.isNotEmpty ? fuelLogs.first : null;
-    final upcomingReminders = reminders.where((r) => !(r['isCompleted'] ?? false)).take(2).toList();
+    final active = reminders.where((r) => !(r['isCompleted'] ?? false));
+    final dated = active.where((r) => r['type'] == 'date').toList()
+      ..sort((a, b) => (a['dueDate'] ?? '').compareTo(b['dueDate'] ?? ''));
+    final upcomingReminders = [...dated, ...active.where((r) => r['type'] != 'date')].take(2);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -204,7 +207,9 @@ class DashboardHomeScreen extends StatelessWidget {
                         icon: Icons.notifications_active,
                         color: Colors.orange,
                         title: r['title'] ?? 'แจ้งเตือน',
-                        subtitle: r['type'] == 'date' ? 'วันที่: ${r['dueDate']}' : 'เลขไมล์: ${r['dueMileage']} กม.',
+                        subtitle: r['document'] != null
+                            ? "${r['carPlate']} • หมดอายุ ${DateFormat('d MMM yyyy', 'th').format(DateTime.parse(r['dueDate']))}"
+                            : r['type'] == 'date' ? 'วันที่: ${r['dueDate']}' : 'เลขไมล์: ${r['dueMileage']} กม.',
                         dateStr: r['dueDate'],
                       )),
                       const SizedBox(height: 20),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/data_service.dart';
 import '../services/fuel_calculator.dart';
 import '../services/notification_service.dart';
+import '../services/vehicle_documents.dart';
 
 /// AppState - จัดการสถานะทั้งแอป (Global State Provider)
 class AppState with ChangeNotifier {
@@ -53,21 +54,27 @@ class AppState with ChangeNotifier {
   List<Map<String, dynamic>> getFilteredServices({String? carIdentifier}) {
     final target = carIdentifier ?? _selectedCarFilter;
     if (target == null || target.isEmpty) return services;
-    return services.where((s) => s['carIdentifier'] == target || s['carPlate'] == target).toList();
+    return services
+        .where((s) => s['carIdentifier'] == target || s['carPlate'] == target)
+        .toList();
   }
 
   /// กรองประวัติน้ำมันตามรถที่เลือก
   List<Map<String, dynamic>> getFilteredFuelLogs({String? carIdentifier}) {
     final target = carIdentifier ?? _selectedCarFilter;
     if (target == null || target.isEmpty) return fuelLogs;
-    return fuelLogs.where((f) => f['carIdentifier'] == target || f['carPlate'] == target).toList();
+    return fuelLogs
+        .where((f) => f['carIdentifier'] == target || f['carPlate'] == target)
+        .toList();
   }
 
   /// กรองการแจ้งเตือนตามรถที่เลือก
   List<Map<String, dynamic>> getFilteredReminders({String? carIdentifier}) {
     final target = carIdentifier ?? _selectedCarFilter;
     if (target == null || target.isEmpty) return reminders;
-    return reminders.where((r) => r['carIdentifier'] == target || r['carPlate'] == target).toList();
+    return reminders
+        .where((r) => r['carIdentifier'] == target || r['carPlate'] == target)
+        .toList();
   }
 
   // ==================== Analytics & Stats ====================
@@ -85,7 +92,8 @@ class AppState with ChangeNotifier {
   double getTotalFuelCost({String? carIdentifier}) {
     final list = getFilteredFuelLogs(carIdentifier: carIdentifier);
     return list.fold(0.0, (sum, item) {
-      final amt = double.tryParse(item['totalAmount']?.toString() ?? '0') ?? 0.0;
+      final amt =
+          double.tryParse(item['totalAmount']?.toString() ?? '0') ?? 0.0;
       return sum + amt;
     });
   }
@@ -141,7 +149,8 @@ class AppState with ChangeNotifier {
 
     for (int i = months - 1; i >= 0; i--) {
       final monthDate = DateTime(now.year, now.month - i, 1);
-      final key = '${monthDate.year}-${monthDate.month.toString().padLeft(2, '0')}';
+      final key =
+          '${monthDate.year}-${monthDate.month.toString().padLeft(2, '0')}';
       monthDates.add(monthDate);
       monthTotals[key] = 0.0;
     }
@@ -150,7 +159,8 @@ class AppState with ChangeNotifier {
       if (dateVal == null) return;
       final parsedDate = DateTime.tryParse(dateVal.toString());
       if (parsedDate == null) return;
-      final key = '${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}';
+      final key =
+          '${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}';
       if (!monthTotals.containsKey(key)) return;
       final amount = double.tryParse(amountVal?.toString() ?? '0') ?? 0.0;
       monthTotals[key] = (monthTotals[key] ?? 0.0) + amount;
@@ -199,7 +209,8 @@ class AppState with ChangeNotifier {
     for (final r in carReminders) {
       if (r['type'] == 'mileage' && !(r['isCompleted'] as bool? ?? false)) {
         final due = double.tryParse(r['dueMileage']?.toString() ?? '0') ?? 0.0;
-        if (due > lastServiceMileage && (nextDueMileage == null || due < nextDueMileage)) {
+        if (due > lastServiceMileage &&
+            (nextDueMileage == null || due < nextDueMileage)) {
           nextDueMileage = due;
         }
       }
@@ -210,7 +221,8 @@ class AppState with ChangeNotifier {
 
     double drivenSinceService = 0.0;
     if (lastServiceMileage > 0) {
-      drivenSinceService = (latestMileage - lastServiceMileage).clamp(0.0, targetInterval);
+      drivenSinceService =
+          (latestMileage - lastServiceMileage).clamp(0.0, targetInterval);
     } else if (latestMileage > 0) {
       drivenSinceService = (latestMileage % targetInterval);
     }
@@ -269,7 +281,8 @@ class AppState with ChangeNotifier {
       _reminders = remindersData;
 
       if (kDebugMode) {
-        print('โหลดข้อมูลสำเร็จ: รถ ${_cars.length}, บริการ ${_services.length}, '
+        print(
+            'โหลดข้อมูลสำเร็จ: รถ ${_cars.length}, บริการ ${_services.length}, '
             'น้ำมัน ${_fuelLogs.length}, เตือน ${_reminders.length}');
       }
     } catch (e) {
@@ -289,12 +302,22 @@ class AppState with ChangeNotifier {
   }
 
   Future<void> updateCar(int index, Map<String, dynamic> car) async {
+    final oldPlate = _cars[index]['plate'];
     await _dataService.updateCar(index, car);
+    if (oldPlate != car['plate']) {
+      for (final doc in documents.where((row) => row['carPlate'] == oldPlate)) {
+        await _saveDocumentRow(
+            {...doc, 'carPlate': car['plate'], 'carIdentifier': car['plate']});
+      }
+      if (_selectedCarFilter == oldPlate) _selectedCarFilter = car['plate'];
+    }
     await loadAllData();
+    await syncDocuments();
   }
 
   Future<void> deleteCar(int index, {String? plate}) async {
-    final deletedReminderIds = await _dataService.deleteCar(index, plate: plate);
+    final deletedReminderIds =
+        await _dataService.deleteCar(index, plate: plate);
     for (final reminderId in deletedReminderIds) {
       try {
         await NotificationService().cancel(reminderId);
@@ -308,17 +331,20 @@ class AppState with ChangeNotifier {
       _selectedCarFilter = null;
     }
     await loadAllData();
+    await syncDocuments();
   }
 
   // ==================== บริการ ====================
   void _logActivity(String action, String category) {
     if (kDebugMode) {
-      debugPrint('[Rakrot] ${DateTime.now().toIso8601String()} $actionรายการ$category');
+      debugPrint(
+          '[Rakrot] ${DateTime.now().toIso8601String()} $actionรายการ$category');
     }
   }
 
-  Future<void> editRecord(Map<String, dynamic> original,
-      Map<String, dynamic> changes, {required bool fuel}) async {
+  Future<void> editRecord(
+      Map<String, dynamic> original, Map<String, dynamic> changes,
+      {required bool fuel}) async {
     await _dataService.updateRecord(original, changes, fuel: fuel);
     _logActivity('แก้ไข', fuel ? 'เติมน้ำมัน' : 'ซ่อมบำรุง');
     await loadAllData();
@@ -350,6 +376,39 @@ class AppState with ChangeNotifier {
   }
 
   // ==================== เตือนความจำ ====================
+  List<Map<String, dynamic>> get documents =>
+      _reminders.where((r) => r['document'] != null).toList();
+
+  Future<bool> syncDocuments() =>
+      NotificationService().syncDocuments(documents);
+
+  Future<void> _saveDocumentRow(Map<String, dynamic> row) async {
+    final index = _reminders.indexWhere((r) => r['id'] == row['id']);
+    if (index < 0) {
+      await _dataService.saveReminder(row);
+    } else {
+      await _dataService.updateReminder(index, row);
+    }
+  }
+
+  Future<bool> setDocument(
+      String plate, VehicleDocument type, DateTime? expiry) async {
+    if (!_cars.any((c) => c['plate'] == plate)) {
+      throw StateError('Car not found');
+    }
+    if (expiry == null) {
+      final row = documents.singleWhere(
+          (r) => r['carPlate'] == plate && r['document'] == type.name);
+      await _dataService.deleteReminder(_reminders.indexOf(row), id: row['id']);
+    } else {
+      await _saveDocumentRow(
+          DocumentPlan.entry(_reminders, plate, type, expiry));
+    }
+    await loadAllData();
+    _logActivity(expiry == null ? 'ลบ' : 'บันทึก', 'เอกสารรถ');
+    return syncDocuments();
+  }
+
   Future<void> addReminder(Map<String, dynamic> reminder) async {
     await _dataService.saveReminder(reminder);
     if (kDebugMode) {
@@ -380,7 +439,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.2.0',
+      'version': '1.3.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,
@@ -429,13 +488,15 @@ class AppState with ChangeNotifier {
       if (data['reminders'] is List) {
         for (var reminder in data['reminders']) {
           if (reminder is Map) {
-            await _dataService.saveReminder(Map<String, dynamic>.from(reminder));
+            await _dataService
+                .saveReminder(Map<String, dynamic>.from(reminder));
           }
         }
       }
 
       _selectedCarFilter = null;
       await loadAllData();
+      await syncDocuments();
       return true;
     } catch (e) {
       if (kDebugMode) {
