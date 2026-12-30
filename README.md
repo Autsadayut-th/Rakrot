@@ -14,6 +14,55 @@
 
 ---
 
+## 📱 ตัวอย่างหน้าจอ Rakrot
+
+ลองดูการใช้งานกับ Toyota Yaris Ativ และ Honda Civic จากข้อมูลตัวอย่างย้อนหลัง 6 เดือน แตะภาพเพื่อดูขนาดเต็ม
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="260" alt="ยอดสะสมและสัดส่วนค่าใช้จ่าย" /></a><br />
+      <strong>หน้าหลัก</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/garage.png"><img src="docs/screenshots/garage.png" width="260" alt="เลือกดูรถแต่ละคัน" /></a><br />
+      <strong>โรงรถ</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/car.png"><img src="docs/screenshots/car.png" width="260" alt="ระยะทางและประวัติการดูแลรถ" /></a><br />
+      <strong>รายละเอียดรถ</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/fuel.png"><img src="docs/screenshots/fuel.png" width="260" alt="อัตราสิ้นเปลืองและประวัติเติมน้ำมัน" /></a><br />
+      <strong>เติมน้ำมัน</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/service.png"><img src="docs/screenshots/service.png" width="260" alt="รายการซ่อมพร้อมค่าใช้จ่าย" /></a><br />
+      <strong>ซ่อมบำรุง</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/statistics.png"><img src="docs/screenshots/statistics.png" width="260" alt="ค่าใช้จ่ายและงบประมาณรายเดือน" /></a><br />
+      <strong>สถิติ</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/forecast.png"><img src="docs/screenshots/forecast.png" width="260" alt="ระยะทางที่เหลือและวันที่คาดว่าจะถึงกำหนด" /></a><br />
+      <strong>เช็กระยะ</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/documents.png"><img src="docs/screenshots/documents.png" width="260" alt="วันหมดอายุภาษี พ.ร.บ. และประกัน" /></a><br />
+      <strong>เอกสารรถ</strong>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/screenshots/dark.png"><img src="docs/screenshots/dark.png" width="260" alt="หน้าหลักในโหมดมืด" /></a><br />
+      <strong>โหมดมืด</strong>
+    </td>
+  </tr>
+</table>
+
 ## 📲 วิธีดาวน์โหลดและติดตั้งแอป
 
 ### สำหรับมือถือ Android
