@@ -222,7 +222,7 @@ class FuelCalculator {
     );
   }
 
-  static int? latestFuelMileage(
+  static double? latestFuelMileage(
     List<Map<String, dynamic>> fuelLogs,
     String? carIdentifier,
   ) {
@@ -232,10 +232,10 @@ class FuelCalculator {
       final m = _toDouble(log['mileage']);
       if (m > maxMileage) maxMileage = m;
     }
-    return maxMileage > 0 ? maxMileage.round() : null;
+    return maxMileage > 0 ? maxMileage : null;
   }
 
-  static int? latestKnownMileage({
+  static double? latestKnownMileage({
     required List<Map<String, dynamic>> fuelLogs,
     required List<Map<String, dynamic>> services,
     String? carIdentifier,
@@ -251,7 +251,7 @@ class FuelCalculator {
       final m = _toDouble(service['mileage']);
       if (m > maxMileage) maxMileage = m;
     }
-    return maxMileage > 0 ? maxMileage.round() : null;
+    return maxMileage > 0 ? maxMileage : null;
   }
 }
 

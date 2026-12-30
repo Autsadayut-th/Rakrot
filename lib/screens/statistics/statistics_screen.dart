@@ -134,7 +134,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                     _metric(
                                         'ระยะที่วัดได้',
                                         current.distance > 0
-                                            ? '${NumberFormat('#,##0', 'th').format(current.distance)} กม.'
+                                            ? '${NumberFormat('#,##0.###', 'th').format(current.distance)} กม.'
                                             : '–'),
                                     _metric(
                                         'ต้นทุน/กม.',

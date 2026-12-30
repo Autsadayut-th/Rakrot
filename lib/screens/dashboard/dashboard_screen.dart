@@ -303,7 +303,7 @@ class DashboardHomeScreen extends StatelessWidget {
                                 ? "${r['carPlate']} • หมดอายุ ${DateFormat('d MMM yyyy', 'th').format(DateTime.parse(r['dueDate']))}"
                                 : r['type'] == 'date'
                                     ? 'วันที่: ${r['dueDate']}'
-                                    : 'เลขไมล์: ${r['dueMileage']} กม.',
+                                    : appState.forecast(r)?.summary ?? 'เลขไมล์: ${r['dueMileage']} กม.',
                             dateStr: r['dueDate'],
                           )),
                       const SizedBox(height: 20),

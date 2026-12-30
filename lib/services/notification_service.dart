@@ -1,3 +1,4 @@
+import 'service_forecast.dart';
 import 'vehicle_documents.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -102,6 +103,64 @@ class NotificationService {
     }
     if (Platform.isIOS) return requestAllPermissions();
     return false;
+  }
+
+  Future<void> syncMileage(List<Map<String, dynamic>> rows,
+      ServiceForecast? Function(Map) estimate) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final pending = {
+        for (final item in await _plugin.pendingNotificationRequests())
+          if (item.payload?.startsWith('mileage:') == true) item.id: item
+      };
+      final active = <String>{};
+      for (final row in rows) {
+        final id = row['id'];
+        if (id is! int || id < 0 || id > 2147483647 || row['type'] != 'mileage') {
+          continue;
+        }
+        final f = estimate(row);
+        if (f == null || (f.alertTime == null && f.remaining != 0)) continue;
+        final key = 'mileage:$id';
+        active.add(key);
+        final when = f.alertTime;
+        final stamp = when?.millisecondsSinceEpoch ?? 0;
+        final payload = '$key:$stamp';
+        final title = 'เช็กระยะ • ${row['title']}';
+        final body =
+            '${row['carPlate']} • ${f.remaining == 0 ? "ถึงระยะแล้ว" : "คาดว่าจะครบระยะวันที่ ${f.due!.day}/${f.due!.month}/${f.due!.year}"} กรุณาตรวจเลขไมล์';
+        final old = pending.remove(id);
+        if (when != null && when.isAfter(DateTime.now())) {
+          if (old?.payload != payload ||
+              old?.title != title ||
+              old?.body != body) {
+            await _plugin.zonedSchedule(id, title, body,
+                tz.TZDateTime.from(when, tz.local), _notificationDetails(),
+                androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
+                payload: payload);
+          }
+        } else if (prefs.getInt(key) != stamp) {
+          if (old != null) await cancel(id);
+          await showNotification(
+              id: id, title: title, body: body, payload: payload);
+        }
+        if (prefs.getInt(key) != stamp) await prefs.setInt(key, stamp);
+      }
+      for (final id in pending.keys) {
+        await cancel(id);
+      }
+      for (final key in prefs
+          .getKeys()
+          .where((k) => k.startsWith('mileage:') && !active.contains(k))) {
+        await prefs.remove(key);
+      }
+      if (kDebugMode) debugPrint('[Rakrot] Mileage alerts: ${active.length}');
+    } catch (_) {
+      if (kDebugMode) debugPrint('[Rakrot] Mileage alert sync failed');
+    }
   }
 
   Future<void> scheduleDocumentAlert(DocumentAlert alert) async {

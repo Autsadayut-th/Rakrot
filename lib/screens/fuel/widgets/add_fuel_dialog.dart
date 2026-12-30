@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:rakrot/services/mileage.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/app_state.dart';
@@ -25,7 +26,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
   bool? _fullTank = false;
   bool _saving = false;
   final _formKey = GlobalKey<FormState>();
-  final _intFormat = NumberFormat('#,##0', 'th');
+  final _kmFormat = NumberFormat('#,##0.###', 'th');
 
   String? selectedFuel;
   String? _selectedCarPlate;
@@ -350,14 +351,14 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
               TextFormField(
                 key: const Key('fuel_mileage_input'),
                 controller: _mileageController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'เลขไมล์ปัจจุบัน (เพื่อคำนวณ ลิตร/กม.)',
                   hintText: widget.original == null && latestKnownMileage != null
-                      ? 'มากกว่า ${_intFormat.format(latestKnownMileage)}'
-                      : 'เช่น 120500',
+                      ? 'มากกว่า ${_kmFormat.format(latestKnownMileage)}'
+                      : 'เช่น 120500.5',
                   helperText: latestKnownMileage != null
-                      ? 'เลขไมล์ล่าสุดของรถคันนี้: ${_intFormat.format(latestKnownMileage)} กม.'
+                      ? 'เลขไมล์ล่าสุดของรถคันนี้: ${_kmFormat.format(latestKnownMileage)} กม.'
                       : 'กรอกเลขไมล์ทุกครั้งที่เติมเพื่อวัด ลิตร/กม. อัตโนมัติ',
                   helperMaxLines: 2,
                   prefixIcon: const Icon(Icons.speed),
@@ -367,9 +368,9 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 validator: (val) {
                   final trimmed = val?.trim() ?? '';
                   if (trimmed.isEmpty) return _fullTank == true ? 'กรอกเลขไมล์เมื่อเติมเต็มถัง' : null;
-                  final m = int.tryParse(trimmed);
+                  final m = parseMileage(trimmed);
                   if (m == null || m <= 0) {
-                    return 'กรุณากรอกเลขไมล์ที่ถูกต้อง';
+                    return 'กรอกเลขไมล์มากกว่า 0 ทศนิยมไม่เกิน 3 ตำแหน่ง';
                   }
                   final original = widget.original;
                   if (original != null) {
@@ -377,7 +378,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                     for (final other in appState.fuelLogs) {
                       if ((other['carPlate'] ?? other['carIdentifier']) != _selectedCarPlate) continue;
                       final time = DateTime.tryParse('${other['date']}');
-                      final km = int.tryParse('${other['mileage']}');
+                      final km = num.tryParse('${other['mileage']}');
                       if (time == null || km == null || km <= 0) continue;
                       if (time.isBefore(date) && m < km) return 'ต้องไม่น้อยกว่า $km กม.';
                       if (time.isAfter(date) && m > km) return 'ต้องไม่เกิน $km กม.';
@@ -385,7 +386,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                     return null;
                   }
                   if (latestFuelMileage != null && m < latestFuelMileage) {
-                    return 'เลขไมล์น้อยกว่าครั้งล่าสุด (${_intFormat.format(latestFuelMileage)} กม.)';
+                    return 'เลขไมล์น้อยกว่าครั้งล่าสุด (${_kmFormat.format(latestFuelMileage)} กม.)';
                   }
                   return null;
                 },
@@ -410,7 +411,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 return;
               }
 
-              final mileage = int.tryParse(_mileageController.text.trim());
+              final mileage = parseMileage(_mileageController.text);
 
               final log = <String, dynamic>{
                 if (widget.original == null) 'id': Random().nextInt(2147483647),

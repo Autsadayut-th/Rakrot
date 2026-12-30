@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:rakrot/services/mileage.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../services/notification_service.dart';
@@ -226,13 +227,15 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
       decoration: const InputDecoration(
         labelText: 'เลขไมล์ที่ครบกำหนด (กม.)',
         suffixIcon: Icon(Icons.speed),
-        hintText: 'เช่น 130000',
+        hintText: 'เช่น 130000.5',
+        helperText: 'แจ้งเตือนล่วงหน้า 7 วันเมื่อคาดการณ์ได้',
+        helperMaxLines: 2,
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
-      keyboardType: TextInputType.number,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (v) {
         if (v == null || v.isEmpty) return 'กรุณาใส่เลขไมล์';
-        if (int.tryParse(v) == null) return 'กรุณาใส่เป็นตัวเลขเท่านั้น';
+        if (parseMileage(v) == null) return 'กรอกเลขไมล์มากกว่า 0 ทศนิยมไม่เกิน 3 ตำแหน่ง';
         return null;
       },
     );
@@ -282,6 +285,9 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
       }
     }
 
+    if (_selectedType == 'mileage' && !await service.requestDocumentPermission()) {
+      warningMessage = 'บันทึกแล้ว แต่ยังไม่ได้อนุญาตการแจ้งเตือน';
+    }
     final reminder = {
       'id': reminderId,
       'carPlate': _selectedCarPlate,
@@ -296,7 +302,7 @@ class _AddReminderDialogState extends State<AddReminderDialog> {
       reminder['dueDate'] = _selectedDateTime!.toIso8601String();
       reminder['hasNotification'] = notificationScheduled;
     } else {
-      reminder['dueMileage'] = _dueController.text;
+      reminder['dueMileage'] = _dueController.text.trim();
     }
 
     if (!mounted) return;

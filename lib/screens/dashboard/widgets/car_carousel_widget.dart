@@ -164,7 +164,7 @@ class _CarCarouselWidgetState extends State<CarCarouselWidget> {
                                 'เลขไมล์ล่าสุด',
                                 km == null
                                     ? 'ยังไม่ระบุ'
-                                    : '${NumberFormat('#,##0', 'th').format(km)} กม.',
+                                    : '${NumberFormat('#,##0.###', 'th').format(km)} กม.',
                                 Colors.white),
                             const SizedBox(width: 12),
                             _reading(

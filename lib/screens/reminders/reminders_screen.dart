@@ -19,7 +19,7 @@ class RemindersScreen extends StatefulWidget {
 
 class _RemindersScreenState extends State<RemindersScreen> {
   final _dateFormat = DateFormat('d MMM yyyy • HH:mm', 'th');
-  final _numberFormat = NumberFormat("#,##0", "th");
+  final _numberFormat = NumberFormat("#,##0.###", "th");
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +111,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   Widget _buildReminderCard(BuildContext context, Map<String, dynamic> item,
       int index, AppState appState) {
+    final forecast = appState.forecast(item);
     final bool isDateType = item['type'] == 'date';
     final String title = item['title'] ?? 'แจ้งเตือน';
     final String carPlate = item['carPlate'] ?? '';
@@ -154,9 +155,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
     } else {
       final mileage = item['dueMileage'] ?? '0';
       subtitleText =
-          'ครบกำหนดที่ ${_numberFormat.format(int.tryParse(mileage.toString()) ?? 0)} กม.';
-      statusText = 'ตามระยะทาง';
-      statusColor = iconColor;
+          'ครบกำหนดที่ ${_numberFormat.format(num.tryParse(mileage.toString()) ?? 0)} กม.';
+      final urgent = forecast?.remaining == 0 || (forecast?.days ?? 999) <= 7;
+      statusText = urgent ? 'ควรตรวจ' : 'ตามระยะทาง';
+      statusColor = urgent ? Theme.of(context).colorScheme.error : iconColor;
     }
 
     return Dismissible(
@@ -204,86 +206,101 @@ class _RemindersScreenState extends State<RemindersScreen> {
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: iconBgColor,
-                  borderRadius: BorderRadius.circular(12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 28),
                 ),
-                child: Icon(icon, color: iconColor, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        if (carPlate.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 1),
-                            decoration: BoxDecoration(
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                          if (carPlate.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(carPlate,
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        children: [
+                          Icon(Icons.access_time,
+                              size: 14,
                               color: Theme.of(context)
                                   .colorScheme
-                                  .surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(carPlate,
-                                style: const TextStyle(
-                                    fontSize: 10, fontWeight: FontWeight.bold)),
+                                  .onSurfaceVariant),
+                          const SizedBox(width: 4),
+                          Text(
+                            subtitleText,
+                            style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 13),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      children: [
-                        Icon(Icons.access_time,
-                            size: 14,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
-                        Text(
-                          subtitleText,
-                          style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                              fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border:
+                        Border.all(color: statusColor.withValues(alpha: 0.3)),
+                  ),
+                  child: Text(
+                    statusText,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (forecast != null) ...[
+              const Divider(height: 24),
+              Text('คาดการณ์เช็กระยะ',
+                  style: TextStyle(
+                      color: statusColor, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(forecast.details, style: const TextStyle(height: 1.55)),
             ],
-          ),
+          ]),
         ),
       ),
     );

@@ -19,7 +19,7 @@ class FuelLogScreen extends StatefulWidget {
 class _FuelLogScreenState extends State<FuelLogScreen> {
   final _currencyFormat = NumberFormat("#,##0.00", "th");
   final _numberFormat = NumberFormat("#,##0.##", "th");
-  final _intFormat = NumberFormat("#,##0", "th");
+  final _kmFormat = NumberFormat("#,##0.###", "th");
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +109,7 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
     final String fuelType = log['fuelType'] ?? 'น้ำมัน';
     final String carPlate = log['carPlate'] ?? '';
     final double pricePerLiter = liters > 0 ? totalAmount / liters : 0;
-    final int? mileage = int.tryParse(log['mileage']?.toString() ?? '');
+    final num? mileage = num.tryParse(log['mileage']?.toString() ?? '');
     final economy = appState.getFuelEconomyForLog(log);
 
     return Dismissible(
@@ -260,8 +260,8 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                     _buildInfoColumn(
                       'เลขไมล์',
                       economy != null
-                          ? '${_intFormat.format(mileage)} กม. (+${_intFormat.format(economy['distanceKm']!)} กม.)'
-                          : '${_intFormat.format(mileage)} กม.',
+                          ? '${_kmFormat.format(mileage)} กม. (+${_kmFormat.format(economy['distanceKm']!)} กม.)'
+                          : '${_kmFormat.format(mileage)} กม.',
                     ),
                 ],
               ),

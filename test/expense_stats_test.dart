@@ -7,6 +7,15 @@ import 'package:rakrot/services/expense_stats.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('uses fractional readings with an integer opening mileage', () {
+    final stats = ExpenseStats.calculate([
+      {'carPlate': 'A', 'date': '2025-12-31', 'mileage': 10000},
+      {'carPlate': 'A', 'date': '2026-01-01', 'mileage': 10020.5, 'totalAmount': 41},
+    ], [], DateTime(2026, 1), today: DateTime(2026, 2));
+    expect(stats.distance, 20.5);
+    expect(stats.costPerKm, 2);
+  });
+
   final dec = DateTime(2025, 12);
   final jan = DateTime(2026, 1);
   final today = DateTime(2026, 2, 12);

@@ -1,3 +1,4 @@
+import '../services/service_forecast.dart';
 import '../services/expense_stats.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -126,12 +127,12 @@ class AppState with ChangeNotifier {
   }
 
   /// ดึงเลขไมล์เติมน้ำมันล่าสุดของรถคันที่ระบุ
-  int? getLatestFuelMileage(String? carIdentifier) {
+  double? getLatestFuelMileage(String? carIdentifier) {
     return FuelCalculator.latestFuelMileage(fuelLogs, carIdentifier);
   }
 
   /// ดึงเลขไมล์สูงสุดล่าสุดของรถคันที่ระบุ (เทียบทั้งประวัติน้ำมันและซ่อมบำรุง)
-  int? getLatestCarMileage(String? carIdentifier) {
+  double? getLatestCarMileage(String? carIdentifier) {
     return FuelCalculator.latestKnownMileage(
       fuelLogs: fuelLogs,
       services: services,
@@ -305,6 +306,9 @@ class AppState with ChangeNotifier {
   }
 
   /// โหลดข้อมูลทั้งหมด (ใช้ Future.wait เพื่อโหลดพร้อมกัน)
+  ServiceForecast? forecast(Map row) => ServiceForecast.estimate(
+      row, services.followedBy(fuelLogs), DateTime.now());
+
   Future<void> loadAllData() async {
     if (_isLoading) return;
 
@@ -333,6 +337,7 @@ class AppState with ChangeNotifier {
       _services = servicesData;
       _fuelLogs = fuelLogsData;
       _reminders = remindersData;
+      await NotificationService().syncMileage(_reminders, forecast);
 
       if (kDebugMode) {
         print(
@@ -469,7 +474,7 @@ class AppState with ChangeNotifier {
   Future<void> addReminder(Map<String, dynamic> reminder) async {
     await _dataService.saveReminder(reminder);
     if (kDebugMode) {
-      print('เพิ่ม reminder สำเร็จ: $reminder');
+      debugPrint('[Rakrot] Reminder saved');
     }
     await loadAllData();
   }
@@ -496,7 +501,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.5.0',
+      'version': '1.6.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,

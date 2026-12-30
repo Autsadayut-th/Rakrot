@@ -20,7 +20,7 @@ class FuelConsumptionCard extends StatelessWidget {
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final distFormat = NumberFormat('#,##0', 'th');
+    final distFormat = NumberFormat('#,##0.###', 'th');
     final literFormat = NumberFormat('#,##0.0', 'th');
     final activeFilter = carIdentifier ?? appState.selectedCarFilter;
 

@@ -128,7 +128,7 @@ void main() {
       );
       expect(litersField.controller!.text, '31.25');
 
-      // ผู้ใช้แก้จำนวนลิตรตามหน้าตู้ปั๊มจริงเป็น 32.00 ลิตร และกรอกเลขไมล์ 10400
+      // ผู้ใช้แก้จำนวนลิตรตามหน้าตู้ปั๊มจริงเป็น 32.00 ลิตร และกรอกเลขไมล์ 10400.125
       await tester.enterText(find.byKey(const Key('fuel_liters_input')), '32.00');
       await tester.ensureVisible(find.byKey(const Key('full_tank')));
       await tester.tap(find.byKey(const Key('full_tank')));
@@ -137,7 +137,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('กรอกเลขไมล์เมื่อเติมเต็มถัง'), findsOneWidget);
       expect(appState.fakeFuelLogs, isEmpty);
-      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '10400');
+      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '10400.125');
       await tester.pump();
 
       await tester.tap(find.text('บันทึก'));
@@ -146,7 +146,7 @@ void main() {
       expect(appState.fakeFuelLogs, hasLength(1));
       expect(appState.fakeFuelLogs.first['liters'], closeTo(32.0, 0.001));
       expect(appState.fakeFuelLogs.first['totalAmount'], closeTo(1000.0, 0.001));
-      expect(appState.fakeFuelLogs.first['mileage'], 10400);
+      expect(appState.fakeFuelLogs.first['mileage'], 10400.125);
       expect(appState.fakeFuelLogs.first['fullTank'], isTrue);
     });
 
@@ -161,7 +161,7 @@ void main() {
           {
             'id': 1,
             'carPlate': 'กข 1234',
-            'mileage': 50000,
+            'mileage': 50000.4,
             'liters': 30.0,
             'totalAmount': 960.0,
           },
@@ -183,16 +183,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('เลขไมล์ล่าสุดของรถคันนี้: 50,000 กม.'), findsOneWidget);
+      expect(find.text('เลขไมล์ล่าสุดของรถคันนี้: 50,000.4 กม.'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('fuel_amount_input')), '900');
-      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '49000');
+      await tester.enterText(find.byKey(const Key('fuel_mileage_input')), '50000.3');
       await tester.pump();
 
       await tester.tap(find.text('บันทึก'));
       await tester.pump();
 
-      expect(find.text('เลขไมล์น้อยกว่าครั้งล่าสุด (50,000 กม.)'), findsOneWidget);
+      expect(find.text('เลขไมล์น้อยกว่าครั้งล่าสุด (50,000.4 กม.)'), findsOneWidget);
       expect(appState.fakeFuelLogs, hasLength(1)); // ยังไม่เพิ่มรายการผิดเข้าไป
     });
   });

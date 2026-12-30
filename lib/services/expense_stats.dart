@@ -21,7 +21,8 @@ class ExpenseBudget {
 }
 
 class ExpenseStats {
-  final int fuel, service, count, distance, days;
+  final int fuel, service, count, days;
+  final double distance;
   final bool incomplete;
   const ExpenseStats._(this.fuel, this.service, this.count, this.distance,
       this.days, this.incomplete);
@@ -44,8 +45,8 @@ class ExpenseStats {
         DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
         Duration.millisecondsPerDay;
     final days = (ordinal(until) - ordinal(start)).clamp(0, 366);
-    final before = <String, int>{};
-    final readings = <String, ({int low, int high})>{};
+    final before = <String, double>{};
+    final readings = <String, ({double low, double high})>{};
     final cars = <String>{};
     int fuel = 0, service = 0, count = 0;
     void add(Map row, bool isFuel) {
@@ -54,7 +55,7 @@ class ExpenseStats {
       final plate = row['carPlate']?.toString().trim() ?? '';
       final key =
           plate.isEmpty ? row['carIdentifier']?.toString().trim() ?? '' : plate;
-      final km = int.tryParse('${row['mileage']}') ?? 0;
+      final km = double.tryParse('${row['mileage']}') ?? 0.0;
       if (date.isBefore(start)) {
         if (km > (before[key] ?? 0)) before[key] = km;
         return;
@@ -82,7 +83,7 @@ class ExpenseStats {
     for (final row in services) {
       add(row, false);
     }
-    int distance = 0;
+    double distance = 0;
     bool incomplete = false;
     for (final car in cars) {
       final range = readings[car];

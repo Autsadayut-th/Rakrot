@@ -1,5 +1,7 @@
+import '../../../services/notification_service.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:rakrot/services/mileage.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
@@ -161,19 +163,19 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
                 controller: _mileageController,
                 decoration: const InputDecoration(
                   labelText: 'เลขไมล์ปัจจุบัน',
-                  hintText: 'เช่น 120000',
+                  hintText: 'เช่น 120000.5',
                   prefixIcon: Icon(Icons.speed),
                   suffixText: 'กม.',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) {
                     return 'กรุณาใส่เลขไมล์';
                   }
-                  final mileage = int.tryParse(v);
+                  final mileage = parseMileage(v);
                   if (mileage == null || mileage <= 0) {
-                    return 'กรุณาใส่เลขไมล์ที่ถูกต้องและมากกว่า 0';
+                    return 'กรอกเลขไมล์มากกว่า 0 ทศนิยมไม่เกิน 3 ตำแหน่ง';
                   }
                   return null;
                 },
@@ -271,7 +273,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
         FilledButton(
           onPressed: _saving ? null : () async {
             if (_formKey.currentState!.validate()) {
-              final mileage = int.parse(_mileageController.text.trim());
+              final mileage = parseMileage(_mileageController.text)!;
               final serviceType = _typeController.text.trim();
 
               final service = <String, dynamic>{
@@ -307,6 +309,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
 
               // 🤖 ถ้าเปิดสวิตช์ ให้สร้าง Reminder รอบถัดไปให้อัตโนมัติ (+10,000 กม.)
               if (_autoScheduleNextService) {
+                await NotificationService().requestDocumentPermission();
                 final nextMileage = mileage + 10000;
                 await appState.addReminder({
                   'id': Random().nextInt(2147483647),
