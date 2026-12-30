@@ -1,3 +1,4 @@
+import 'package:rakrot/widgets/shared/receipt_viewer_dialog.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -38,7 +39,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     if (remove) {
       if (await ConfirmDeleteDialog.show(context,
               content:
-                  'ลบวันหมดอายุ${type.label} ของรถ $plate และยกเลิกการเตือนทั้งหมดของเอกสารนี้?') !=
+                  'ลบวันหมดอายุ${type.label} ของรถ $plate พร้อมรูปแนบและยกเลิกการเตือนทั้งหมดของเอกสารนี้?') !=
           true) {
         return;
       }
@@ -48,7 +49,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           builder: (context, child) {
             final theme = Theme.of(context);
             return Theme(
-              data: theme.copyWith(colorScheme: theme.colorScheme.copyWith(primary: _accent)),
+              data: theme.copyWith(
+                  colorScheme: theme.colorScheme.copyWith(primary: _accent)),
               child: child!,
             );
           },
@@ -112,8 +114,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final cars = state.cars.where((c) => plate == null || plate == c['plate']);
     final docs = state.documents;
     return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: AppTheme.header,title: const Text('เอกสารรถ')),
+      appBar:
+          AppBar(flexibleSpace: AppTheme.header, title: const Text('เอกสารรถ')),
       body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('วันหมดอายุเอกสาร',
@@ -175,37 +177,62 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             : days == 0
                 ? 'หมดอายุวันนี้'
                 : 'เหลือ $days วัน';
-    return ListTile(
-      leading: Icon(switch (type) {
-        VehicleDocument.tax => Icons.receipt_long_outlined,
-        VehicleDocument.compulsory => Icons.health_and_safety_outlined,
-        VehicleDocument.insurance => Icons.shield_outlined,
-      }, color:color),
-      key: ValueKey('$plate-${type.name}'),
-      onTap: _busy ? null : () => _change(plate, type, expiry),
-      title:
-          Text(type.label, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (expiry != null) Text(_date.format(expiry)),
-        Text(status, style: TextStyle(color: color)),
-        if (next != null)
-          Text('รอบถัดไป ${_date.format(next.when)}',
-              style: Theme.of(context).textTheme.bodySmall),
-      ]),
-      trailing: expiry == null
-          ? const Icon(Icons.add_circle_outline)
-          : Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(
-                  tooltip: 'แก้ไขวันหมดอายุ',
-                  onPressed: _busy ? null : () => _change(plate, type, expiry),
-                  icon: const Icon(Icons.edit_outlined)),
-              IconButton(
-                  tooltip: 'ลบเอกสาร',
-                  onPressed: _busy
-                      ? null
-                      : () => _change(plate, type, expiry, remove: true),
-                  icon: const Icon(Icons.delete_outline)),
-            ]),
-    );
+    return Column(children: [
+      ListTile(
+        leading: Icon(
+            switch (type) {
+              VehicleDocument.tax => Icons.receipt_long_outlined,
+              VehicleDocument.compulsory => Icons.health_and_safety_outlined,
+              VehicleDocument.insurance => Icons.shield_outlined,
+            },
+            color: color),
+        key: ValueKey('$plate-${type.name}'),
+        onTap: _busy ? null : () => _change(plate, type, expiry),
+        title: Text(type.label,
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle:
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (expiry != null) Text(_date.format(expiry)),
+          Text(status, style: TextStyle(color: color)),
+          if (next != null)
+            Text('รอบถัดไป ${_date.format(next.when)}',
+                style: Theme.of(context).textTheme.bodySmall),
+        ]),
+        trailing: expiry == null
+            ? const Icon(Icons.add_circle_outline)
+            : Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                    tooltip: 'แก้ไขวันหมดอายุ',
+                    onPressed:
+                        _busy ? null : () => _change(plate, type, expiry),
+                    icon: const Icon(Icons.edit_outlined)),
+                IconButton(
+                    tooltip: 'ลบเอกสาร',
+                    onPressed: _busy
+                        ? null
+                        : () => _change(plate, type, expiry, remove: true),
+                    icon: const Icon(Icons.delete_outline)),
+              ]),
+      ),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: PhotoAttachment(
+              key: ValueKey('photo-$plate-${type.name}'),
+              label: 'เอกสาร',
+              value: doc?['receiptPath'],
+              enabled: !_busy,
+              onChanged: (bytes) async {
+                setState(() => _busy = true);
+                try {
+                  await context
+                      .read<AppState>()
+                      .setDocumentPhoto(plate, type, bytes);
+                  _message(
+                      bytes == null ? 'นำรูปออกแล้ว' : 'บันทึกรูปเอกสารแล้ว');
+                } finally {
+                  if (mounted) setState(() => _busy = false);
+                }
+              })),
+    ]);
   }
 }

@@ -274,45 +274,8 @@ class _ServiceLogScreenState extends State<ServiceLogScreen> {
                   ],
                 ],
               ),
-              if (service['receiptPath'] != null &&
-                  service['receiptPath'].toString().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () {
-                    ReceiptViewerDialog.show(
-                      context,
-                      imagePath: service['receiptPath'],
-                      title: 'ใบเสร็จ: ${service['serviceType']}',
-                    );
-                  },
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border:
-                          Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.receipt_long,
-                            size: 14,
-                            color: Theme.of(context).colorScheme.primary),
-                        SizedBox(width: 6),
-                        Text(
-                          'ดูใบเสร็จ',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.primary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              if (service['receiptPath']?.toString().isNotEmpty==true)
+                PhotoAttachment(label:'ใบเสร็จ',value:service['receiptPath']),
             ],
           ),
         ),

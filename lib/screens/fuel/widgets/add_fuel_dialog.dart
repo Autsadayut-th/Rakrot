@@ -1,3 +1,4 @@
+import 'package:rakrot/widgets/shared/receipt_viewer_dialog.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:rakrot/services/mileage.dart';
@@ -25,6 +26,7 @@ class AddFuelDialog extends StatefulWidget {
 class _AddFuelDialogState extends State<AddFuelDialog> {
   bool? _fullTank = false;
   bool _saving = false;
+  Object? _receiptPath;
   final _formKey = GlobalKey<FormState>();
   final _kmFormat = NumberFormat('#,##0.###', 'th');
 
@@ -57,6 +59,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
     super.initState();
     final row = widget.original;
     if (row != null) {
+      _receiptPath = row['receiptPath'];
       _fullTank = row['fullTank'];
       _selectedCarPlate = row['carPlate'] ?? row['carIdentifier'];
       _mileageController.text = row['mileage']?.toString() ?? '';
@@ -391,6 +394,15 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                   return null;
                 },
               ),
+              const SizedBox(height:12),
+              PhotoAttachment(
+                label: 'ใบเสร็จ',
+                value: _receiptPath,
+                enabled: !_saving,
+                onBusy: (busy) => setState(() => _saving = busy),
+                onChanged: (bytes) async => setState(() => _receiptPath = bytes),
+              ),
+              const SizedBox(height:12),
             ],
           ),
         ),
@@ -417,6 +429,7 @@ class _AddFuelDialogState extends State<AddFuelDialog> {
                 if (widget.original == null) 'id': Random().nextInt(2147483647),
                 'carPlate': _selectedCarPlate,
                 'carIdentifier': _selectedCarPlate,
+                'receiptPath': _receiptPath,
                 'fuelType': selectedFuel,
                 if (_fullTank != null) 'fullTank': _fullTank,
                 'liters': _calculatedLiters,

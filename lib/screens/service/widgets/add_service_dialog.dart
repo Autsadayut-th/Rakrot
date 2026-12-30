@@ -1,3 +1,4 @@
+import 'package:rakrot/widgets/shared/receipt_viewer_dialog.dart';
 import '../../../services/notification_service.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../../../providers/app_state.dart';
-import 'package:image_picker/image_picker.dart';
+
 
 class AddServiceDialog extends StatefulWidget {
   final Map<String, dynamic>? original;
@@ -28,7 +29,7 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
 
   DateTime? _selectedDate;
   String? _selectedCarPlate;
-  String? _receiptPath;
+  Object? _receiptPath;
   bool _autoScheduleNextService = true; // ตั้งเตือนรอบถัดไปอัตโนมัติ
 
   @override
@@ -233,24 +234,14 @@ class _AddServiceDialogState extends State<AddServiceDialog> {
               ),
               const SizedBox(height: 16),
 
-              // 🧾 แนบรูปใบเสร็จ / บิล
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: Icon(_receiptPath != null ? Icons.check_circle : Icons.receipt_long,
-                    color: _receiptPath != null ? theme.colorScheme.secondary : theme.colorScheme.primary),
-                label: Text(_receiptPath != null ? 'แนบรูปใบเสร็จแล้ว' : 'แนบรูปถ่ายใบเสร็จ/บิล (ถ้ามี)'),
-                onPressed: () async {
-                  final picker = ImagePicker();
-                  final picked = await picker.pickImage(source: ImageSource.gallery);
-                  if (picked != null) {
-                    setState(() => _receiptPath = picked.path);
-                  }
-                },
-              ),const SizedBox(height: 12),
-
+              PhotoAttachment(
+                label: 'ใบเสร็จ',
+                value: _receiptPath,
+                enabled: !_saving,
+                onBusy: (busy) => setState(() => _saving = busy),
+                onChanged: (bytes) async => setState(() => _receiptPath = bytes),
+              ),
+              const SizedBox(height:12),
               // 🤖 สวิตช์ตั้งเตือนรอบถัดไปให้อัตโนมัติ
               if (widget.original == null) SwitchListTile(
                 contentPadding: EdgeInsets.zero,

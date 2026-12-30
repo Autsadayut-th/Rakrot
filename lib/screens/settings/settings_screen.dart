@@ -69,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'คัดลอกข้อความ JSON ด้านล่างนี้ไปเก็บไว้ เพื่อนำกลับมาสำรองข้อมูลในภายหลังได้:',
+              'ข้อมูลสำรอง JSON ไม่รวมไฟล์รูปภาพ โปรดเก็บรูปต้นฉบับไว้ด้วย โดยเฉพาะเมื่อย้ายเครื่อง',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -238,7 +238,7 @@ class SettingsScreen extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.directions_car),
                   title: Text('Rakrot (รักรถ)'),
-                  subtitle: Text('เวอร์ชัน 1.6.0'),
+                  subtitle: Text('เวอร์ชัน 1.7.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(

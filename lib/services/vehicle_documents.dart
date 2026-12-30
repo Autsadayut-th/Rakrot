@@ -24,13 +24,15 @@ class DocumentPlan {
           .inDays;
 
   static Map<String, dynamic> entry(List<Map<String, dynamic>> reminders,
-      String plate, VehicleDocument type, DateTime expiry) {
+      String plate, VehicleDocument type, DateTime? expiry) {
     // Ordinary reminders use positive IDs. Reserve four negative IDs per document.
     int id = -1;
+    String? photo;
     for (final row in reminders) {
       if (row['document'] == null) continue;
       if (row['carPlate'] == plate && row['document'] == type.name) {
         id = row['id'];
+        photo = row['receiptPath'];
         break;
       }
       if (row['id'] <= id) id = (row['id'] as int) - offsets.length;
@@ -43,16 +45,19 @@ class DocumentPlan {
       'carIdentifier': plate,
       'title': type.label,
       'isCompleted': false,
-      'dueDate': DateTime(expiry.year, expiry.month, expiry.day)
-          .toIso8601String()
-          .split('T')
-          .first
+      if (photo != null) 'receiptPath': photo,
+      if (expiry != null)
+        'dueDate': DateTime(expiry.year, expiry.month, expiry.day)
+            .toIso8601String()
+            .split('T')
+            .first
     };
   }
 
   static Iterable<DocumentAlert> alerts(
       Map<String, dynamic> row, DateTime now) sync* {
-    final expiry = DateTime.parse(row['dueDate']);
+    final expiry = DateTime.tryParse(row['dueDate'] ?? '');
+    if (expiry == null) return;
     for (final (index, days) in offsets.indexed) {
       final when = DateTime(expiry.year, expiry.month, expiry.day - days, 9);
       if (!when.isAfter(now)) continue;

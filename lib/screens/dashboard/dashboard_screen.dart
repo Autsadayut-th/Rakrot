@@ -117,7 +117,7 @@ class DashboardHomeScreen extends StatelessWidget {
     // ดึงข้อมูลล่าสุด
     final latestService = services.isNotEmpty ? services.first : null;
     final latestFuelLog = fuelLogs.isNotEmpty ? fuelLogs.first : null;
-    final active = reminders.where((r) => !(r['isCompleted'] ?? false));
+    final active = reminders.where((r) => !(r['isCompleted'] ?? false) && (r['document']==null || r['dueDate']!=null));
     final dated = active.where((r) => r['type'] == 'date').toList()
       ..sort((a, b) => (a['dueDate'] ?? '').compareTo(b['dueDate'] ?? ''));
     final upcomingReminders =

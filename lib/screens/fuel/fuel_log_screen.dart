@@ -1,3 +1,4 @@
+import 'package:rakrot/widgets/shared/receipt_viewer_dialog.dart';
 import '../../widgets/shared/car_filter.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -310,6 +311,8 @@ class _FuelLogScreenState extends State<FuelLogScreen> {
                     ),
                   );
                 }),
+              if(log['receiptPath']?.toString().isNotEmpty==true)
+                PhotoAttachment(label:'ใบเสร็จ',value:log['receiptPath']),
             ],
           ),
         ),

@@ -453,6 +453,24 @@ class AppState with ChangeNotifier {
     }
   }
 
+  Future<void> setDocumentPhoto(
+      String plate, VehicleDocument type, Uint8List? bytes) async {
+    if (!_cars.any((c) => c['plate'] == plate)) {
+      throw StateError('Car not found');
+    }
+    final old = documents.where((r) =>
+        r['carPlate'] == plate && r['document'] == type.name).firstOrNull;
+    if (bytes == null && old?['dueDate'] == null) {
+      if (old == null) return;
+      await _dataService.deleteReminder(_reminders.indexOf(old), id: old['id']);
+    } else {
+      final row = old ?? DocumentPlan.entry(_reminders, plate, type, null);
+      await _saveDocumentRow({...row, 'receiptPath': bytes});
+    }
+    await loadAllData();
+    _logActivity(bytes == null ? 'ลบ' : 'แนบ', 'รูปเอกสาร');
+  }
+
   Future<bool> setDocument(
       String plate, VehicleDocument type, DateTime? expiry) async {
     if (!_cars.any((c) => c['plate'] == plate)) {
@@ -501,7 +519,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.6.0',
+      'version': '1.7.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,

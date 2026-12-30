@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/car_model.dart';
@@ -13,6 +14,50 @@ class DataService {
   static const String servicesBoxName = 'services';
   static const String fuelLogsBoxName = 'fuelLogs';
   static const String remindersBoxName = 'reminders';
+
+  late LazyBox<Uint8List> _photos;
+
+  Future<Uint8List?> photo(String key) => _photos.get(key);
+
+  // A picked image stays in memory until its parent row is saved.
+  Future<void> _writePhotoRow(Box<Map> box, Map<String, dynamic> row,
+      {dynamic key}) async {
+    final previous = key == null ? null : box.get(key)?['receiptPath'];
+    final value = row['receiptPath'];
+    String? added;
+    if (value is Uint8List) {
+      added =
+          'photo:${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
+      await _photos.put(added, value);
+    }
+    try {
+      final saved = added == null ? row : {...row, 'receiptPath': added};
+      if (key == null) {
+        await box.add(saved);
+      } else {
+        await box.put(key, saved);
+      }
+    } catch (_) {
+      if (added != null) await _photos.delete(added);
+      rethrow;
+    }
+    if (previous != value) await _discardUnused([previous]);
+  }
+
+  Iterable<Box<Map>> get _records => [fuelLogsBox, servicesBox, remindersBox];
+  Future<void> _discardUnused(Iterable<Object?> candidates) async {
+    final keys = candidates
+        .whereType<String>()
+        .where((k) => k.startsWith('photo:'))
+        .toSet();
+    if (keys.isEmpty) return;
+    for (final box in _records) {
+      for (final row in box.values) {
+        keys.remove(row['receiptPath']);
+      }
+    }
+    if (keys.isNotEmpty) await _photos.deleteAll(keys);
+  }
 
   late Box<CarModel> carsBox;
   late Box<Map> servicesBox;
@@ -41,6 +86,7 @@ class DataService {
       servicesBox = await Hive.openBox<Map>(servicesBoxName);
       fuelLogsBox = await Hive.openBox<Map>(fuelLogsBoxName);
       remindersBox = await Hive.openBox<Map>(remindersBoxName);
+      _photos = await Hive.openLazyBox<Uint8List>('recordPhotos');
       budgetsBox = await Hive.openBox<Map>('monthlyBudgets');
 
       _isInitialized = true;
@@ -90,9 +136,7 @@ class DataService {
 
   Future<List<Map<String, dynamic>>> getCars() async {
     _ensureInitialized();
-    return carsBox.values
-        .map((car) => car.toMap())
-        .toList();
+    return carsBox.values.map((car) => car.toMap()).toList();
   }
 
   // =====================================================
@@ -137,6 +181,10 @@ class DataService {
         return itemPlate == targetPlate || itemIdentifier == targetPlate;
       }
 
+      final removedPhotos = [
+        for (final box in _records)
+          for (final row in box.values.where(matchesCar)) row['receiptPath']
+      ];
       final serviceKeys = servicesBox.keys
           .where((k) => matchesCar(servicesBox.get(k)))
           .toList();
@@ -163,6 +211,7 @@ class DataService {
       if (reminderKeys.isNotEmpty) {
         await remindersBox.deleteAll(reminderKeys);
       }
+      await _discardUnused(removedPhotos);
     }
 
     return deletedReminderIds;
@@ -181,54 +230,68 @@ class DataService {
   }
 
   // Display order can differ from Hive order. Reject stale or ambiguous rows.
-  Future<void> deleteRecord(Map<String, dynamic> original, {required bool fuel}) async {
+  Future<void> deleteRecord(Map<String, dynamic> original,
+      {required bool fuel}) async {
     _ensureInitialized();
     final box = fuel ? fuelLogsBox : servicesBox;
     await box.delete(_recordKey(box, original));
+    await _discardUnused([original['receiptPath']]);
   }
 
   dynamic _recordKey(Box<Map> box, Map<String, dynamic> original) =>
       box.keys.singleWhere((key) => mapEquals(box.get(key), original));
 
-  Future<void> updateRecord(Map<String, dynamic> original,
-      Map<String, dynamic> changes, {required bool fuel}) async {
+  Future<void> updateRecord(
+      Map<String, dynamic> original, Map<String, dynamic> changes,
+      {required bool fuel}) async {
     _ensureInitialized();
     final box = fuel ? fuelLogsBox : servicesBox;
     final key = _recordKey(box, original);
-    await box.put(key, {...original, ...changes, if (original.containsKey('id')) 'id': original['id']});
+    await _writePhotoRow(
+        box,
+        {
+          ...original,
+          ...changes,
+          if (original.containsKey('id')) 'id': original['id']
+        },
+        key: key);
   }
 
   // ---------------- Services ----------------
   Future<void> saveService(Map<String, dynamic> service) async {
     _ensureInitialized();
-    await servicesBox.add(service);
+    await _writePhotoRow(servicesBox, service);
   }
 
   // ---------------- Fuel Logs ----------------
   Future<void> saveFuelLog(Map<String, dynamic> fuelLog) async {
     _ensureInitialized();
-    await fuelLogsBox.add(fuelLog);
+    await _writePhotoRow(fuelLogsBox, fuelLog);
   }
 
   // ---------------- Reminders ----------------
   Future<void> saveReminder(Map<String, dynamic> reminder) async {
     _ensureInitialized();
-    await remindersBox.add(reminder);
+    await _writePhotoRow(remindersBox, reminder);
   }
 
   Future<void> updateReminder(int index, Map<String, dynamic> reminder) async {
     _ensureInitialized();
     final key = remindersBox.keyAt(index);
-    await remindersBox.put(key, reminder);
+    await _writePhotoRow(remindersBox, reminder, key: key);
   }
 
   Future<void> deleteReminder(int index, {dynamic id}) async {
     _ensureInitialized();
     final key = remindersBox.keys.firstWhere(
       (k) => id != null && remindersBox.get(k)?['id'] == id,
-      orElse: () => index < remindersBox.length ? remindersBox.keyAt(index) : null,
+      orElse: () =>
+          index < remindersBox.length ? remindersBox.keyAt(index) : null,
     );
-    if (key != null) await remindersBox.delete(key);
+    if (key == null) return;
+    final photo = remindersBox.get(key)?['receiptPath'];
+    await remindersBox.delete(key);
+    await _discardUnused([photo]);
   }
 
   // สำหรับ AppState ใช้เข้าถึง box ตรง ๆ
