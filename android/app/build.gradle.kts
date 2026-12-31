@@ -51,10 +51,11 @@ android {
 
     buildTypes {
         release {
+            // Without a release keystore, require explicit external APK signing.
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
-                signingConfigs.getByName("debug")
+                null
             }
             isMinifyEnabled = true
             isShrinkResources = true

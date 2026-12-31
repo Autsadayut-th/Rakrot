@@ -1,4 +1,5 @@
 import '../../core/theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../providers/app_state.dart';
 
 import '../../services/csv_service.dart';
+import '../../widgets/update_dialog.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -111,24 +113,50 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showRestoreDialog(BuildContext context, AppState appState) {
-    final controller = TextEditingController();
+  Future<void> _pickBackup(BuildContext context, AppState state,
+      {required bool save}) async {
+    const channel = MethodChannel('rakrot/backup');
+    try {
+      final result = await channel.invokeMethod<String>(
+          save ? 'save' : 'open', save ? state.exportBackupJson() : null);
+      if (!context.mounted || result == null) return;
+      if (!save) {
+        _showRestoreDialog(context, state, result);
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('บันทึกไฟล์สำรองแล้ว')));
+    } on PlatformException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'เปิดหรือบันทึกไฟล์ไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและขนาดไฟล์ (สูงสุด 16 MB)')));
+    }
+  }
+
+  void _showRestoreDialog(BuildContext context, AppState appState,
+      [String? file]) {
+    final controller = TextEditingController(text: file);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.cloud_download_outlined),
         title: const Text('นำเข้าข้อมูล (Restore)'),
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'วางข้อความ JSON ข้อมูลสำรองที่คุณเคยคัดลอกไว้เพื่อเรียกคืนข้อมูล (ข้อมูลเดิมในแอปจะถูกแทนที่ด้วยข้อมูลสำรอง):',
-              style: TextStyle(fontSize: 13),
+            Text(
+              file == null
+                  ? 'วางข้อความ JSON ข้อมูลสำรองเพื่อแทนที่ข้อมูลเดิมในแอป'
+                  : 'ตรวจสอบไฟล์ก่อนนำเข้า ข้อมูลในไฟล์จะแทนที่ข้อมูลเดิมในแอป และไม่รวมไฟล์รูปภาพ',
+              style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
+              readOnly: file != null,
               maxLines: 6,
               decoration: const InputDecoration(
                 hintText: 'วางข้อความ JSON ที่นี่...',
@@ -191,9 +219,37 @@ class SettingsScreen extends StatelessWidget {
             value: appState.isDarkMode,
             onChanged: (_) => appState.toggleDarkMode(),
           )),
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.system_update),
+                title: const Text('ตรวจสอบอัปเดต'),
+                subtitle: const Text('ดูเวอร์ชันล่าสุดและสิ่งที่เปลี่ยนแปลง'),
+                onTap: () => checkUpdates(context, manual: true),
+              ),
+            ),
           const SizedBox(height: 20),
           const Text('สำรองและส่งออกข้อมูล',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+            Card(
+              child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.save_alt),
+                  title: const Text('สำรองไปยัง Google Drive หรือในเครื่อง'),
+                  subtitle:
+                      const Text('เลือกที่เก็บไฟล์ JSON เอง ไม่รวมรูปภาพ'),
+                  onTap: () => _pickBackup(context, appState, save: true),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.folder_open),
+                  title: const Text('กู้คืนจากไฟล์'),
+                  subtitle: const Text(
+                      'เลือกไฟล์ JSON จาก Google Drive หรือในเครื่อง'),
+                  onTap: () => _pickBackup(context, appState, save: false),
+                ),
+              ]),
+            ),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
@@ -238,7 +294,7 @@ class SettingsScreen extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.directions_car),
                   title: Text('Rakrot (รักรถ)'),
-                  subtitle: Text('เวอร์ชัน 1.7.0'),
+                  subtitle: Text('เวอร์ชัน 1.8.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(

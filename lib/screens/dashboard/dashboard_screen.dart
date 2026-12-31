@@ -1,6 +1,8 @@
 import '../statistics/statistics_screen.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import '../../widgets/update_dialog.dart';
 
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -30,6 +32,29 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  AppLifecycleListener? _updates;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      void check() {
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          checkUpdates(context);
+        }
+      }
+
+      _updates = AppLifecycleListener(onResume: check);
+      WidgetsBinding.instance.addPostFrameCallback((_) => check());
+    }
+  }
+
+  @override
+  void dispose() {
+    _updates?.dispose();
+    super.dispose();
+  }
+
   int _currentIndex = 0;
 
   // รายการหน้าจอหลัก

@@ -88,6 +88,8 @@ class DataService {
       remindersBox = await Hive.openBox<Map>(remindersBoxName);
       _photos = await Hive.openLazyBox<Uint8List>('recordPhotos');
       budgetsBox = await Hive.openBox<Map>('monthlyBudgets');
+      _journal = await Hive.openBox<Map>('restoreJournal');
+      await recoverRestore();
 
       _isInitialized = true;
       if (kDebugMode) {
@@ -215,6 +217,38 @@ class DataService {
     }
 
     return deletedReminderIds;
+  }
+
+  late Box<Map> _journal;
+
+  Future<void> stageRestore() async {
+    if (_journal.containsKey('before')) throw StateError('Restore pending');
+    await _journal.put('before', {
+      'cars': carsBox.toMap(),
+      for (final box in [..._records, budgetsBox]) box.name: box.toMap(),
+    });
+    await _journal.flush();
+  }
+
+  Future<void> recoverRestore() async {
+    final before = _journal.get('before');
+    if (before == null) return;
+    await carsBox.clear();
+    await carsBox.putAll(Map<dynamic, CarModel>.from(before['cars']));
+    for (final box in [..._records, budgetsBox]) {
+      await box.clear();
+      await box.putAll(Map<dynamic, Map>.from(before[box.name]));
+    }
+    await finishRestore();
+  }
+
+  Future<void> finishRestore() async {
+    await carsBox.flush();
+    for (final box in [..._records, budgetsBox]) {
+      await box.flush();
+    }
+    await _journal.delete('before');
+    await _journal.flush();
   }
 
   /// ล้างข้อมูลทั้งหมดในฐานข้อมูล (ใช้ก่อน Restore)

@@ -458,8 +458,9 @@ class AppState with ChangeNotifier {
     if (!_cars.any((c) => c['plate'] == plate)) {
       throw StateError('Car not found');
     }
-    final old = documents.where((r) =>
-        r['carPlate'] == plate && r['document'] == type.name).firstOrNull;
+    final old = documents
+        .where((r) => r['carPlate'] == plate && r['document'] == type.name)
+        .firstOrNull;
     if (bytes == null && old?['dueDate'] == null) {
       if (old == null) return;
       await _dataService.deleteReminder(_reminders.indexOf(old), id: old['id']);
@@ -519,7 +520,7 @@ class AppState with ChangeNotifier {
   String exportBackupJson() {
     final data = {
       'app': 'Rakrot',
-      'version': '1.7.0',
+      'version': '1.8.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'cars': _cars,
       'services': _services,
@@ -531,15 +532,37 @@ class AppState with ChangeNotifier {
   }
 
   /// Import ข้อมูลจาก JSON string เข้าสู่แอป (ล้างข้อมูลเดิมก่อนนำเข้าเพื่อป้องกันข้อมูลซ้ำ)
+  bool _restoring = false;
   Future<bool> importBackupJson(String jsonString) async {
+    if (_restoring || _isLoading) return false;
+    _restoring = true;
+    var staged = false;
     try {
       final dynamic decoded = json.decode(jsonString);
       if (decoded is! Map<String, dynamic>) return false;
       final Map<String, dynamic> data = decoded;
       if (data['app'] != 'Rakrot') return false;
+      for (final key in ['cars', 'services', 'fuelLogs', 'reminders']) {
+        final rows = data[key];
+        if (rows is! List || rows.any((row) => row is! Map || row.isEmpty)) {
+          return false;
+        }
+      }
+      if (data.containsKey('monthlyBudgets') &&
+          data['monthlyBudgets'] is! Map) {
+        return false;
+      }
 
       await _ensureInitialized();
       final restored = _parseBudgets(data['monthlyBudgets'] ?? {});
+      for (final car in data['cars']) {
+        for (final field in ['name', 'plate', 'year', 'id', 'imagePath']) {
+          if (car[field] != null && car[field] is! String) return false;
+        }
+        if (car['plate'] == null && car['name'] == null) return false;
+      }
+      await _dataService.stageRestore();
+      staged = true;
       await _dataService.clearAllData();
       _budgets.clear();
       for (final entry in restored.entries) {
@@ -583,12 +606,22 @@ class AppState with ChangeNotifier {
       _selectedCarFilter = null;
       await loadAllData();
       await syncDocuments();
+      await _dataService.finishRestore();
       return true;
     } catch (e) {
+      if (staged) {
+        await _dataService.recoverRestore();
+        _budgets
+          ..clear()
+          ..addAll(_parseBudgets(_dataService.budgetsBox.toMap()));
+        await loadAllData();
+      }
       if (kDebugMode) {
         print('Import error: $e');
       }
       return false;
+    } finally {
+      _restoring = false;
     }
   }
 }
